@@ -7,6 +7,7 @@ Quattro pezzi, separati ma collegati. Ognuno ha la sua cartella, il suo stato e 
 | **VEGA app** | App iPhone/PWA: balistica, stage, timer, Sessione video | questo repo (`src/`, `ios/`, `android/`) | in uso |
 | **Vision** | Visore sul fucile: display, IMU (cant, canna, volata, colpo), BLE verso l'app | `subprojects/vision/` | firmware scritto, mai provato su hardware |
 | **Vision-Plus** | Vision + misuratore di distanza | `subprojects/vision-plus/` | da definire (non iniziato) |
+| **VEGA Watch** | App Apple Watch (stessa struttura VEGA, stesso formato `imu`/`shot` di Vision) | `WATCH_VEGA/` (codice attivo in `ios/App/VegaWatch/`) | codice presente; non installabile oggi (watchOS 27.3 + firma gratuita); in attesa decisione Developer Program |
 | **Vision Light** | Solo lente con punto rosso, modulo comune integrabile in Vision e Vision-Plus | `subprojects/vision-light/` | da definire (non iniziato) |
 
 ```

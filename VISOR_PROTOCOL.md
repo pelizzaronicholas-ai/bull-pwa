@@ -44,3 +44,5 @@ Visore → app, `t:"imu"`:
 
 ## Uso nella Sessione video (app)
 La Sessione riceve i messaggi `imu` per cant, inclinazione canna, stabilità e traccia, e usa `shot` come rilevatore di colpo. Per avere i campioni l'app invia `{"t":"rec","on":1}` all'apertura della cattura e `{"t":"rec","on":0}` all'uscita. Il visore calibra a fucile fermo (`cal:0` → `cal:1`) prima di inviare campioni. Senza visore collegato, o senza IMU, la Sessione mostra le inclinazioni come "n.d.". Il telefono non è mai sorgente di queste misure. Il protocollo non cambia.
+
+Nota 16/12/2026: protocollo invariato dalla baseline. Il Watch userà lo stesso formato dei messaggi `imu`/`shot` (vedi `WATCH_VEGA/PIANO.md`); sul telefono, con un dispositivo collegato, l'IMU del dispositivo ha la precedenza su quella del telefono.

@@ -1,9 +1,10 @@
-# VEGA — Piano di prova e lancio (aggiornato 13/12/2026)
+# VEGA — Piano di prova e lancio (aggiornato 16/12/2026)
 
 Ipotesi: beta gratuita. Se l'app diventa a pagamento o ha pubblicità vanno rivisti "Open-Meteo" e "DSA".
 
 ## Stato
-- App iOS: ultima versione installata sull'iPhone di Nicholas con Apple ID gratuito (scade ogni 7 giorni, prossima: 20/12).
+- App iOS: baseline del 16/12/2026 installata sull'iPhone di Nicholas con Apple ID gratuito (scade ogni 7 giorni, prossima: circa 20-22/12). Vedi `docs/BASELINE_TELEFONO_2026-12-16.md`.
+- Apple Watch: app nel progetto ma non installabile (watchOS 27.3 e firma gratuita). Sblocco previsto solo con Apple Developer Program + TestFlight, decisione di Nicholas pendente; passi in `WATCH_VEGA/RIPRESA.md`.
 - Web app pubblica: v3.0.0, **senza** le novità del 13/12 (reticolo, traccia, card stage).
 - Android: progetto creato in `android/`, mai compilato né provato (vedi `LEGGIMI_ANDROID.md`).
 - Guida per i tester: `VEGA_Guida.pdf`.

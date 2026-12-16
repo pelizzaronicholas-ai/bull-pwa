@@ -3,10 +3,13 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
 from reportlab.lib.units import mm
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Table, TableStyle, Spacer
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Table, TableStyle, Spacer, Image, KeepTogether, PageBreak
+import os
+from PIL import Image as PILImage
+IMG = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'manuale_img')
 
 S = getSampleStyleSheet()
-H = ParagraphStyle("h", parent=S["Heading2"], textColor=colors.HexColor("#3f4a22"), spaceBefore=10)
+H = ParagraphStyle("h", parent=S["Heading2"], textColor=colors.HexColor("#3f4a22"), spaceBefore=10, keepWithNext=1)
 P = ParagraphStyle("p", parent=S["BodyText"], fontSize=10, leading=14)
 C = ParagraphStyle("c", parent=P, fontSize=9, leading=12)
 
@@ -14,14 +17,26 @@ def table(rows, widths):
     t = Table([[Paragraph(x, C) for x in r] for r in rows], colWidths=[w * mm for w in widths], repeatRows=1)
     t.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), .5, colors.HexColor("#b9bfa6")),
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e6e9d8")), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
-    return t
+    return KeepTogether([t])
 
 def foot(c, d):
     c.setFont("Helvetica", 8); c.setFillGray(.4)
-    c.drawString(18 * mm, 10 * mm, "VEGA — Manuale d'uso v3.0 · 15/12/2026"); c.drawRightString(192 * mm, 10 * mm, str(d.page))
+    c.drawString(18 * mm, 10 * mm, "VEGA — Manuale d'uso v3.0 · baseline telefono 16/12/2026"); c.drawRightString(192 * mm, 10 * mm, str(d.page))
+
+
+def fig(names, caps, w=56):
+    """Riga di schermate affiancate con didascalia; le immagini sono scalate in proporzione (mai tagliate)."""
+    cells = []
+    for n, c in zip(names, caps):
+        im = PILImage.open(os.path.join(IMG, n + ".png")); r = im.height / im.width
+        cells.append([Image(os.path.join(IMG, n + ".png"), width=w * mm, height=w * r * mm), Paragraph(c, C)])
+    t = Table([[c[0] for c in cells], [c[1] for c in cells]], colWidths=[(w + 4) * mm] * len(cells))
+    t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("ALIGN", (0, 0), (-1, 0), "CENTER")]))
+    return KeepTogether([t])
+def figs(names, caps, w=56): s.extend([fig(names, caps, w), Spacer(1, 8)])
 
 s = [Paragraph("VEGA", S["Title"]),
-     Paragraph("Vectored Engine Gauge &amp; Aim — Manuale d'uso, versione 3.0, aggiornato il 15 dicembre 2026", P)]
+     Paragraph("Vectored Engine Gauge &amp; Aim — Manuale d'uso, versione 3.0, baseline telefono del 16 dicembre 2026", P)]
 def h(t): s.append(Paragraph(t, H))
 def p(t): s.append(Paragraph(t, P))
 def tb(rows, w): s.extend([table(rows, w), Spacer(1, 6)])
@@ -40,6 +55,22 @@ tb([["Dove", "Cosa fa"],
     ["PROFILI", "Fino a 10 profili fucile: carabina, canna, ottica, munizione, BC, velocità, zero"],
     ["SETUP", "Aspetto, munizione rapida, ottica, unità, audio, voce, preset, elenco comandi"]], [30, 144])
 p("In alto scegli MOA o MRAD. Profili, stage e impostazioni restano salvati sul telefono.")
+
+
+h("2b. Immagini dell'interfaccia attuale (da build di prova, non dall'iPhone)")
+p("Le immagini qui sotto <b>non sono screenshot dell'iPhone né i mockup di progetto</b>: sono generate dalla stessa build dell'app (interfaccia attuale con Sessione attiva) in un browser di prova a dimensione iPhone, e l'interfaccia reale non replica ancora fedelmente i mockup approvati (vedi docs/BASELINE_TELEFONO_2026-12-16.md). "
+  "i testi sono quelli reali, i valori sono quelli predefiniti. «CANT n.d.» compare perché nessun Visore o Watch è collegato.")
+figs(["home", "reticolo_hold", "profili"], ["<b>Home</b>: profilo attivo, distanza (−/+ e scorciatoie), Alzo e Deriva, Vento con bussola, TOF/Velocità/Energia, Timer stage.",
+     "<b>Reticolo › Hold</b>: bersagli sul reticolo con scala in MOA/MRAD; il vento attuale è in basso.", "<b>Profili</b>: elenco profili con Modifica, Duplica, Elimina e + Nuovo profilo."], 47)
+figs(["reticolo_traccia", "reticolo_card", "profilo_modifica"], ["<b>Reticolo › Traccia</b>: cattura della traccia con Visore; senza Visore compare l'avviso (DEMO per provare).",
+     "<b>Reticolo › Card Stage</b>: crea le card di stage da inviare al Visore.", "<b>Profili › Modifica</b>: dati proiettile (G1/G7/Custom), munizione da catalogo, dati arma."], 47)
+figs(["stage", "timer", "setup"], ["<b>Stage / Range</b>: scelta stage, tempo, bersagli e CARICA STAGE.", "<b>Timer</b>: tempo, avvisi, rilevamento colpo e bip di avvio, ripristino microfono.",
+     "<b>Setup</b>: unità, schermo sempre acceso, luminosità, condizioni ambientali, calibrazione sensore, privacy."], 47)
+pass
+figs(["sessione_activity"], ["<b>Sessione › Activity</b>: calendario del mese, NUOVA REGISTRAZIONE e diagnostica dispositivo."], 56)
+s.append(fig(["sessione_pre"], ["<b>Sessione › prima della cattura</b>: COLLEGA VISORE, ATTIVA CAMERA, INDIETRO."], 120)); s.append(Spacer(1, 8))
+s.append(fig(["sessione_rec"], ["<b>Sessione › Cattura</b> durante la registrazione (la fascia verde è la camera finta del browser di prova): tempo, SET, Best Delta, Shots, profilo/alzo/deriva/vento, MARCA COLPO, ANNULLA, STOP."], 130)); s.append(Spacer(1, 8))
+s.append(fig(["sessione_shotlist"], ["<b>Sessione › Shot list</b>: Shot n/N con tempo, 0,5X, cant, stabilità e angolo canna; «n.d.» perché il Visore non era collegato durante la ripresa."], 130)); s.append(Spacer(1, 8))
 
 h("3. Calcolo")
 p("Scegli munizione (o profilo), altezza ottica e distanza di zero, poi la distanza del bersaglio. "
@@ -114,7 +145,15 @@ p("<b>Cant, canna e stabilità arrivano dal Visore.</b> Il telefono sta su trepp
 p("<b>Da sapere.</b> Le clip stanno nella memoria dell'app: se il telefono è a corto di spazio iOS può cancellarle, quindi tieni una copia di quelle importanti. "
   "In questa versione non c'è esportazione. Nelle build in prova l'app può ruotare in orizzontale in tutte le schermate.")
 
-h("10. Struttura del progetto: VEGA, Vision, Vision-Plus, Vision Light")
+h("9b. Cerchio del cant sul bordo dello schermo")
+p("Quando nessun Visore né Watch è collegato, l'app mostra un anello sul bordo dello schermo e, in alto al centro, la pillola «CANT ±x,x°» ricavata dal sensore di movimento del telefono (solo app iOS). "
+  "Appena un dispositivo si collega, l'anello si disattiva e il cant arriva dal dispositivo (Watch prima del Visore). Verificato sull'iPhone di Nicholas il 16/12/2026.")
+
+h("10. Stato della versione (baseline 16/12/2026)")
+p("Questa è la versione base per gli aggiornamenti futuri. Funziona sull'iPhone; l'app Apple Watch è nel progetto ma <b>non è installabile</b> senza Apple Developer Program a pagamento (cartella WATCH_VEGA). "
+  "Con Apple ID gratuito l'app sul telefono scade dopo 7 giorni e va reinstallata da Xcode. Dettagli e limiti noti: docs/BASELINE_TELEFONO_2026-12-16.md.")
+
+h("11. Struttura del progetto: VEGA, Vision, Vision-Plus, Vision Light")
 tb([["Pezzo", "Cosa è", "Stato"],
     ["VEGA app", "App iPhone/PWA: balistica, stage, timer, Sessione video", "In uso"],
     ["Vision", "Visore sul fucile: display e sensore di movimento (cant, canna, volata, colpo da rinculo)", "Firmware scritto, da provare su hardware"],
@@ -123,6 +162,6 @@ tb([["Pezzo", "Cosa è", "Stato"],
 p("I pezzi sono separati ma collegati da un unico contratto Bluetooth (file VISOR_PROTOCOL.md). L'app non dipende dall'hardware: "
   "senza Visore mostra i dati come assenti e non li inventa. Nel repository ogni pezzo ha la sua cartella in subprojects/ con scopo, interfaccia e decisioni aperte.")
 
-SimpleDocTemplate("VEGA_Manuale.pdf", pagesize=A4, leftMargin=18*mm, rightMargin=18*mm, topMargin=16*mm,
+SimpleDocTemplate(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "VEGA_Manuale.pdf"), pagesize=A4, leftMargin=18*mm, rightMargin=18*mm, topMargin=16*mm,
                   bottomMargin=18*mm, title="VEGA — Manuale d'uso v3.0", author="Nicholas Pelizzaro"
                   ).build(s, onFirstPage=foot, onLaterPages=foot)

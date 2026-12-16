@@ -1,7 +1,9 @@
 # V.E.G.A — Vectored Engine Gauge & Aim
 
 Calcolatore balistico per PRS con comandi vocali, stage, timer, visore da arma via Bluetooth.
-Guida d'uso: `VEGA_Manuale.pdf` (si rigenera con `python3 docs/manuale.py`, aggiornato al 15/12/2026 con la Sessione).
+Guida d'uso: `VEGA_Manuale.pdf` (si rigenera con `python3 docs/manuale.py`; schermate reali in `docs/manuale_img/`, aggiornato al 16/12/2026). Versione precedente: `VEGA_Manuale_2026-12-15.pdf`.
+
+**Versione base funzionante, non replica visiva completata (baseline telefono 16/12/2026; gli scostamenti grafici dal mockup sono il lavoro futuro prioritario):** tag `vega-baseline-telefono-2026-12-16`, vedi `docs/BASELINE_TELEFONO_2026-12-16.md`. L'app Apple Watch è in `WATCH_VEGA/` (non installabile senza Developer Program a pagamento).
 
 | Ramo | Versione | Cosa contiene |
 |---|---|---|

@@ -43,7 +43,7 @@ export default function Capture({info,onClose}){
   useEffect(()=>{ if(phase!=="idle"&&visorOn){infoRef.current.visorSend?.({t:"rec",on:1});recSent.current=true} },[phase==="idle",visorOn])
   const setUiS=(p)=>{const n={...uiRef.current,...p};setUi(n);saveUi(n)}
 
-  const cantNow=()=>isLive(sens.current)?+sens.current.c.toFixed(2):null
+  const cantNow=()=>{ const w=infoRef.current.watchCant; if(w!=null&&isFinite(w))return +(+w).toFixed(2); return isLive(sens.current)?+sens.current.c.toFixed(2):null }
   const pitchNow=()=>isLive(sens.current)?+sens.current.p.toFixed(2):null
   const tmNow=()=>tm0.current!=null?Math.round(performance.now()-tm0.current):null
   const snap=()=>{
@@ -159,6 +159,58 @@ export default function Capture({info,onClose}){
   const portrait=fit.w<fit.h
   const I=infoRef.current
 
+  let portraitUi=null
+  if(phase!=="idle"&&portrait){
+        const GL={background:"linear-gradient(160deg,rgba(24,36,26,.62),rgba(8,14,10,.62))",backdropFilter:"blur(10px)",WebkitBackdropFilter:"blur(10px)",border:"1px solid rgba(156,206,92,.28)",borderRadius:14,boxShadow:"0 6px 18px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12)"}
+        const LBP={font:"600 12px Inter,sans-serif",letterSpacing:".08em",color:"#d9e3d0",textTransform:"uppercase"}
+        const BIG=(sz,col)=>({font:`800 ${sz}px Inter,sans-serif`,color:col||"#9cce5c",lineHeight:1})
+        const last=shots.length?shots[shots.length-1]:null
+        const stab=st==null?null:Math.round(Math.max(0,Math.min(1,1-st))*100)
+        const R0=30, CIR=2*Math.PI*R0
+        const total=I.stageShots||null
+        const glassBtn=(col)=>({width:56,height:56,borderRadius:28,border:`1px solid ${col}`,background:"linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.03))",backdropFilter:"blur(8px)",WebkitBackdropFilter:"blur(8px)",color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",boxShadow:"inset 0 1px 0 rgba(255,255,255,.3),0 4px 12px rgba(0,0,0,.5)",padding:0})
+    portraitUi=(
+        <div style={{position:"absolute",inset:0,fontFamily:"Inter,sans-serif",...TS}}>
+          <div style={{position:"absolute",left:14,top:10,display:"flex",alignItems:"center",gap:8}}>
+            <i style={{width:9,height:9,borderRadius:5,background:phase==="rec"?"#e5443a":"#8fa08f",display:"block"}}/><span style={{font:"700 14px Inter,sans-serif",color:phase==="rec"?"#e5443a":"#d9e3d0"}}>{phase==="rec"?"REC":"PRONTO"}</span>
+          </div>
+          <div style={{position:"absolute",left:14,top:30,font:"500 17px 'Share Tech Mono',monospace"}}>{clock(elapsed)}</div>
+          <div style={{position:"absolute",right:14,top:10,...GL,padding:"3px 10px",font:"600 12px Inter,sans-serif"}}>{(I.profile||"VEGA").slice(0,16)} · {I.dist} m</div>
+          <svg style={{position:"absolute",left:"50%",top:54,marginLeft:-45}} width="90" height="90" viewBox="0 0 90 90" fill="none" aria-hidden="true">
+            <circle cx="45" cy="45" r="30" stroke="#9cce5c" strokeWidth="1.5" opacity=".9"/><line x1="45" y1="6" x2="45" y2="84" stroke="#9cce5c" strokeWidth="1.5"/><line x1="6" y1="45" x2="84" y2="45" stroke="#9cce5c" strokeWidth="1.5"/>
+          </svg>
+          <div style={{position:"absolute",left:12,top:"34%",width:128,display:"flex",flexDirection:"column",gap:10}}>
+            <div style={{...GL,padding:"10px 12px",opacity:ui.op}}><div style={LBP}>CANT</div><div style={{...BIG(30),marginTop:4}}>{c==null?"n.d.":f(c)+"°"}</div>
+              <div style={{position:"relative",height:12,marginTop:6}}><div style={{position:"absolute",left:0,right:0,top:5,height:2,background:"rgba(255,255,255,.35)"}}/><div style={{position:"absolute",left:"50%",top:1,width:10,height:10,borderRadius:5,background:"#9cce5c",marginLeft:Math.max(-56,Math.min(56,(c||0)*8))-5,boxShadow:"0 0 8px #9cce5c"}}/></div></div>
+            <div style={{...GL,padding:"10px 12px",opacity:ui.op}}><div style={LBP}>Barrel</div><div style={{...BIG(24),marginTop:4}}>{p==null?"n.d.":f(p)+"°"}</div></div>
+            <div style={{...GL,padding:"10px 12px",opacity:ui.op,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+              <div style={LBP}>Stabilità</div>
+              <svg width="68" height="68" viewBox="0 0 68 68"><circle cx="34" cy="34" r={R0} fill="none" stroke="rgba(255,255,255,.15)" strokeWidth="6"/><circle cx="34" cy="34" r={R0} fill="none" stroke="#9cce5c" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${CIR*(stab||0)/100} ${CIR}`} transform="rotate(-90 34 34)"/><text x="34" y="39" textAnchor="middle" fill="#fff" fontSize="15" fontWeight="800" fontFamily="Inter,sans-serif">{stab==null?"n.d.":stab+"%"}</text></svg>
+            </div>
+          </div>
+          <div style={{position:"absolute",right:12,top:"34%",width:150,display:"flex",flexDirection:"column",gap:10}}>
+            <div style={{...GL,padding:"10px 12px",opacity:ui.op}}><div style={LBP}>Colpi</div>
+              <div style={{...BIG(32,"#fff"),marginTop:4}}>{shots.length}{total?<span style={{font:"500 20px Inter,sans-serif",color:"#b9c2b4"}}> / {total}</span>:null}</div>
+              <div style={{display:"flex",flexWrap:"wrap",gap:5,marginTop:8}}>{Array.from({length:Math.min(20,total||Math.max(shots.length,5))},(_,i)=><i key={i} style={{width:9,height:9,borderRadius:5,display:"block",background:i<shots.length?"#9cce5c":"rgba(255,255,255,.18)"}}/>)}</div></div>
+            <div style={{...GL,padding:"10px 12px",opacity:ui.op}}><div style={LBP}>Ultimo colpo</div>
+              <div style={{font:"700 15px Inter,sans-serif",marginTop:5}}>{last?`${secs(base(last))} s`:"—"}</div>
+              <div style={{font:"500 12px Inter,sans-serif",color:"#b9c2b4",marginTop:2}}>Best Δ {best==null?"—":secs(best)}</div></div>
+            <div style={{...GL,padding:"8px 12px",opacity:ui.op}}><div style={LBP}>Alzo / Deriva</div><div style={{font:"700 14px Inter,sans-serif",marginTop:4,color:"#e9bf56"}}>{elev(I.dropMoa,I.unit)} <span style={{color:"#fff"}}>{wind(I.windMoa,I.unit)}</span></div></div>
+          </div>
+          {note&&<div style={{position:"absolute",left:12,right:12,top:150,textAlign:"center",color:AMB,font:"700 13px Inter,sans-serif"}}>{note}</div>}
+          {msg&&<div style={{position:"absolute",left:12,right:12,top:170,textAlign:"center",color:AMB,font:"500 13px Inter,sans-serif"}}>{msg}</div>}
+          {phase==="saving"&&<div style={{position:"absolute",left:0,right:0,top:"45%",textAlign:"center",...BIG(22)}}>Salvataggio clip…</div>}
+          {(phase==="ready"||phase==="rec")&&(
+            <div style={{position:"absolute",left:0,right:0,bottom:14,display:"flex",alignItems:"center",justifyContent:"center",gap:22}}>
+              {phase==="ready"?<button aria-label="Indietro" style={glassBtn("rgba(255,255,255,.4)")} onClick={exit}><span style={{fontSize:26}}>‹</span></button>
+                :<button aria-label="Annulla ultimo colpo" disabled={!shots.length} style={{...glassBtn("rgba(255,255,255,.4)"),opacity:shots.length?1:.4}} onClick={()=>{R.current.shots.pop();setTick(x=>x+1)}}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg></button>}
+              <button aria-label={phase==="rec"?"Stop":"Rec"} onClick={phase==="rec"?stop:start} style={{width:76,height:76,borderRadius:38,border:"2px solid rgba(229,68,58,.9)",background:"radial-gradient(circle at 35% 25%,rgba(255,255,255,.25),rgba(229,68,58,.25) 55%,rgba(60,10,8,.5))",backdropFilter:"blur(8px)",WebkitBackdropFilter:"blur(8px)",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",boxShadow:"0 0 18px rgba(229,68,58,.45), inset 0 1px 0 rgba(255,255,255,.35)",padding:0}}>
+                {phase==="rec"?<i style={{width:26,height:26,borderRadius:5,background:"#e5443a",display:"block"}}/>:<i style={{width:34,height:34,borderRadius:17,background:"#e5443a",display:"block"}}/>}</button>
+              <button aria-label="Marca colpo" disabled={phase!=="rec"} style={{...glassBtn("#9cce5c"),opacity:phase==="rec"?1:.4}} onClick={()=>addShot("man")}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#9cce5c" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
+            </div>)}
+        </div>
+    )
+  }
   return (
     <Overlay><div style={{position:"absolute",inset:0,fontFamily:"'Share Tech Mono',monospace",color:"#fff"}}>
       <video ref={vid} playsInline muted autoPlay style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover",background:"#000"}}/>
@@ -168,7 +220,7 @@ export default function Capture({info,onClose}){
       {phase==="idle"&&(
         <div style={{position:"absolute",inset:0,background:"rgba(10,12,8,.92)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:12,padding:16,textAlign:"center"}}>
           <div style={{font:"400 24px 'Saira Stencil One',sans-serif",color:GRN}}>SESSIONE</div>
-          <div style={{color:"#d9dfb8",fontSize:13,maxWidth:420}}>Telefono in orizzontale su treppiede. Cant, inclinazione canna e stabilità arrivano dal Visore sul fucile, non dal telefono.</div>
+          <div style={{color:"#d9dfb8",fontSize:13,maxWidth:420}}>Telefono in orizzontale su treppiede, oppure in verticale (ripresa dal petto, anche con pistola). Il cant arriva dal Watch se collegato, altrimenti dal Visore; mai dai sensori del telefono.</div>
           <div style={{color:visorOn?GRN:AMB,fontSize:13}}>{visorOn?"◉ Visore collegato":"○ Visore non collegato: le inclinazioni risulteranno n.d."}</div>
           {!visorOn&&info.visorConnect&&<button style={{...BT,width:260,height:56,fontSize:15,borderColor:AMB,color:AMB}} onClick={()=>info.visorConnect()}>COLLEGA VISORE</button>}
           <button style={{...BT,width:260,height:64,fontSize:20}} onClick={startCamera}>ATTIVA CAMERA</button>
@@ -178,9 +230,7 @@ export default function Capture({info,onClose}){
         </div>
       )}
 
-      {phase!=="idle"&&portrait&&(
-        <div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",background:"rgba(10,12,8,.75)",color:GRN,font:"400 22px 'Saira Stencil One',sans-serif",textAlign:"center",padding:24}}>Ruota il telefono in orizzontale</div>
-      )}
+      {portraitUi}
 
       {phase!=="idle"&&!portrait&&(
         <div style={stageStyle(fit,W,H)}>
