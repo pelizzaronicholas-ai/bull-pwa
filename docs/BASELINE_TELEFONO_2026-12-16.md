@@ -49,3 +49,6 @@ Hash (primi 16 esadecimali) dei file critici, invariati: solver.js `277844ea71e2
 
 ## Sul manuale
 Le schermate di `VEGA_Manuale.pdf` sono generate dalla stessa build in un browser di prova a misura iPhone (Playwright, camera finta per la Sessione): rappresentano l'interfaccia attuale, **non** sono foto dell'iPhone e **non** sono i mockup. Il confronto con i mockup di Muse non è stato fatto e non è dichiarato.
+
+## Direzione visiva futura (annotata 16/12/2026 17:11, NESSUNA modifica UI fatta)
+Per avvicinarsi al mockup approvato: elementi più **tridimensionali** (profondità, rilievi, ombre morbide), **bordi luminosi**, **sfumature verde-oro più larghe e vivide**. È una nota di lavoro futuro prioritario, da applicare solo su ordine di Nicholas e con confronto su screenshot reali dell'iPhone.
