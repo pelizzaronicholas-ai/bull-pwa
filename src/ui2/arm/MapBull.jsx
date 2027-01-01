@@ -15,8 +15,9 @@ import { PMTiles, FileSource } from "pmtiles"
 const MapView = lazy(()=>import("./map/MapView.jsx"))
 
 // MAPPA (modalità braccio): mappa offline con YOU / WP / T, profilo altimetrico e statistiche del percorso.
-// I punti T1 T2 WP1 WP2 li posiziona l'utente con pressione lunga sulla mappa.
-const PT = ["t1","t2","wp1","wp2"], PTL = { t1:"T1", t2:"T2", wp1:"WP1", wp2:"WP2" }
+// I punti WP1..WP5 e T1..T5 li posiziona l'utente con pressione lunga sulla mappa.
+const WPS = ["wp1","wp2","wp3","wp4","wp5"], TGS = ["t1","t2","t3","t4","t5"], PT = [...WPS,...TGS]
+const PTL = Object.fromEntries(PT.map(k=>[k,k.toUpperCase()]))
 const card = { background:"linear-gradient(180deg,rgba(16,24,17,.96),rgba(9,14,10,.98))", border:"1px solid rgba(207,209,58,.16)", borderRadius:14 }
 
 function IcBars(){ return <svg width="16" height="14" viewBox="0 0 16 14" fill={C.gold} aria-hidden="true"><rect x="1" y="7" width="3" height="6" rx=".5"/><rect x="6.5" y="2" width="3" height="11" rx=".5"/><rect x="12" y="5" width="3" height="8" rx=".5"/></svg> }
@@ -25,14 +26,56 @@ function IcMount(){ return <svg width="24" height="18" viewBox="0 0 24 18" {...i
 function IcRoute(){ return <svg width="20" height="20" viewBox="0 0 20 20" {...ico} aria-hidden="true"><circle cx="4" cy="16" r="2"/><circle cx="16" cy="4" r="2"/><path d="M6 15c7 0 1-7 8-9"/></svg> }
 function IcUp(){ return <svg width="16" height="18" viewBox="0 0 16 18" {...ico} strokeWidth="2.2" aria-hidden="true"><path d="M8 17V2M2 8l6-6 6 6"/></svg> }
 
-function Compass({ size }){
+// Direzione del telefono (0 = nord): bussola di iOS (webkitCompassHeading), corretta per l'orientamento dello schermo
+function useHeading(){
+  const [hd, setHd] = useState(null)
+  const [needTap, setNeedTap] = useState(false)
+  const cur = useRef(null)
+  const start = async (fromTap) => {
+    try{
+      const D = window.DeviceOrientationEvent
+      if(D && typeof D.requestPermission==="function"){
+        if(!fromTap){ setNeedTap(true); return false }
+        const r = await D.requestPermission(); if(r!=="granted") return false
+        setNeedTap(false)
+      }
+    }catch(e){ return false }
+    return true
+  }
+  useEffect(()=>{
+    const onOri = e => {
+      let h = null
+      if(typeof e.webkitCompassHeading==="number") h = e.webkitCompassHeading
+      else if(e.absolute && typeof e.alpha==="number") h = (360 - e.alpha) % 360
+      if(h==null || isNaN(h)) return
+      const ang = (window.screen && screen.orientation && typeof screen.orientation.angle==="number") ? screen.orientation.angle : ((window.orientation||0)+360)%360
+      const t = (h + ang) % 360
+      // filtro passa-basso sull'angolo (percorso più corto)
+      const p = cur.current
+      const n = p==null ? t : (p + ((((t-p)%360)+540)%360-180)*0.25 + 360) % 360
+      cur.current = n; setHd(n)
+    }
+    window.addEventListener("deviceorientationabsolute", onOri, true)
+    window.addEventListener("deviceorientation", onOri, true)
+    start(false)
+    return ()=>{ window.removeEventListener("deviceorientationabsolute", onOri, true); window.removeEventListener("deviceorientation", onOri, true) }
+  }, [])
+  return { hd, needTap, enable: ()=>start(true) }
+}
+
+function Compass({ size, heading }){
+  const rot = heading==null ? 0 : -heading
   return (
     <svg width={size} height={size} viewBox="-50 -50 100 100" aria-hidden="true" style={{display:"block"}}>
       <circle r="46" fill="rgba(6,10,7,.85)" stroke="#5b6a52" strokeWidth="2"/>
-      <circle r="38" fill="none" stroke="#2a3a2c"/>
-      {Array.from({length:36},(_,i)=><line key={i} y1="-46" y2={i%9===0?-39:-42} stroke="#7c8a74" strokeWidth={i%9===0?2:1} transform={`rotate(${i*10})`}/>)}
-      {[["N",0,-28],["E",28,1],["S",0,32],["W",-28,1]].map(([l,x,y])=><text key={l} x={x} y={y} textAnchor="middle" fill={sand} style={{font:`700 ${l==="N"?13:10}px ${FONT}`}}>{l}</text>)}
-      <path d="M0 -24 5 0H-5z" fill={C.gold} style={{filter:`drop-shadow(0 0 4px ${C.gold})`}}/><path d="M0 24 5 0H-5z" fill="#6b756b"/><circle r="2.5" fill="#101510" stroke="#aab"/>
+      <g style={{transform:`rotate(${rot}deg)`,transformOrigin:"0 0",transition:"transform .12s linear"}}>
+        <circle r="38" fill="none" stroke="#2a3a2c"/>
+        {Array.from({length:36},(_,i)=><line key={i} y1="-46" y2={i%9===0?-39:-42} stroke="#7c8a74" strokeWidth={i%9===0?2:1} transform={`rotate(${i*10})`}/>)}
+        {[["N",0,-28],["E",28,1],["S",0,32],["W",-28,1]].map(([l,x,y])=><text key={l} x={x} y={y} textAnchor="middle" fill={sand} style={{font:`700 ${l==="N"?13:10}px ${FONT}`}}>{l}</text>)}
+        <path d="M0 -24 5 0H-5z" fill={C.gold} style={{filter:`drop-shadow(0 0 4px ${C.gold})`}}/><path d="M0 24 5 0H-5z" fill="#6b756b"/>
+      </g>
+      <circle r="2.5" fill="#101510" stroke="#aab"/>
+      <path d="M0 -50 4.5 -43H-4.5z" fill={C.white} opacity=".9"/>
     </svg>
   )
 }
@@ -64,6 +107,8 @@ export default function MapBull({ h }){
   const file = useRef(null)
   const [mapObj, setMapObj] = useState(null)
   const [sheet, setSheet] = useState(false)
+  const [cleared, setCleared] = useState(false)
+  const { hd, needTap, enable } = useHeading()
 
   useEffect(()=>{ loadZone().then(z=>setZone(z)) }, [])
   const real = !!(zone && (zone.basemap || zone.tiles))
@@ -82,12 +127,13 @@ export default function MapBull({ h }){
   const demo = !real
   const you = gps || (demo ? DEMO_POINTS.you : null)
   const pts = useMemo(()=>{
-    const src = demo && (!points || !Object.keys(points).length) ? { t1:DEMO_POINTS.t1, t2:DEMO_POINTS.t2, wp1:DEMO_POINTS.wp1, wp2:DEMO_POINTS.wp2 } : (points||{})
-    return { you, wp1:src.wp1||null, wp2:src.wp2||null, t1:src.t1||null, t2:src.t2||null }
-  }, [you&&you.lat, you&&you.lon, JSON.stringify(points), demo])
+    // punti demo solo senza GPS e mai toccati; con il GPS reale i punti li mette l'utente
+    const src = demo && !gps && !cleared && (!points || !Object.keys(points).length) ? { t1:DEMO_POINTS.t1, t2:DEMO_POINTS.t2, wp1:DEMO_POINTS.wp1, wp2:DEMO_POINTS.wp2 } : (points||{})
+    const o = { you }; PT.forEach(k=>{ o[k] = src[k]||null }); return o
+  }, [you&&you.lat, you&&you.lon, JSON.stringify(points), demo, cleared])
 
-  // percorso: YOU → WP1 → WP2 → T1 (solo i punti presenti)
-  const chain = useMemo(()=>[["you","YOU"],["wp1","WP1"],["wp2","WP2"],["t1","T1"]].filter(([k])=>pts[k]).map(([k,l])=>({ l, p:pts[k] })), [pts])
+  // percorso: YOU → WP1..WP5 → T1..T5 (solo i punti presenti)
+  const chain = useMemo(()=>[["you","YOU"],...PT.map(k=>[k,PTL[k]])].filter(([k])=>pts[k]).map(([k,l])=>({ l, p:pts[k] })), [pts])
   const length = useMemo(()=>{ let s=0; for(let i=1;i<chain.length;i++) s+=haversine(chain[i-1].p,chain[i].p); return s }, [chain])
   const cum = useMemo(()=>{ let s=0; return chain.map((c,i)=>{ if(i) s+=haversine(chain[i-1].p,c.p); return { label:c.l, d:s } }) }, [chain])
 
@@ -122,12 +168,13 @@ export default function MapBull({ h }){
   const mapPanel = (
     <div style={{...card,position:"relative",overflow:"hidden",flex:1,minHeight:0,padding:0}} data-noswipe>
       {zone && <Suspense fallback={null}><MapView mode={real?"real":"demo"} zone={zone} pts={pts} terrain={terrain} land={land} center={real?zc:null} onReady={setMapObj} onScale={setScale} onLongPress={(ll,xy)=>setMenu({ll,xy})}/></Suspense>}
-      <div style={{position:"absolute",top:land?-16:10,right:land?14:10,pointerEvents:"none"}}><Compass size={land?52:62}/></div>
+      <div onClick={needTap?enable:undefined} style={{position:"absolute",top:land?-16:10,right:land?14:10,pointerEvents:needTap?"auto":"none"}}><Compass size={land?52:62} heading={hd}/>{needTap&&<div style={{textAlign:"center",font:`700 9px ${FONT}`,color:C.gold,marginTop:2,textShadow:"0 0 4px #000"}}>TOCCA</div>}</div>
       {sc&&<div style={{position:"absolute",left:12,bottom:9,pointerEvents:"none",color:"#d9d7bf",font:`600 10px ${FONT}`,textShadow:"0 0 4px #000"}}>
         <div style={{position:"relative",width:sc.px,height:12,borderLeft:"1.5px solid #d9d7bf",borderBottom:"1.5px solid #d9d7bf",borderRight:"1.5px solid #d9d7bf",boxSizing:"content-box",marginBottom:2}}><span style={{position:"absolute",left:"50%",bottom:0,height:5,borderLeft:"1.5px solid #d9d7bf"}}/></div>
         <div style={{position:"relative",width:sc.px,height:12}}><span style={{position:"absolute",left:0,transform:"translateX(-30%)"}}>0</span><span style={{position:"absolute",left:"50%",transform:"translateX(-50%)"}}>{sc.L/2}</span><span style={{position:"absolute",right:0,transform:"translateX(55%)",whiteSpace:"nowrap"}}>{sc.L} m</span></div>
       </div>}
       <div style={{position:"absolute",right:8,bottom:7,display:"flex",gap:6,alignItems:"center"}}>
+        <button onClick={()=>{ if(confirm(t("Cancellare tutti i punti (WP e T)?"))){ onPoints({}); setCleared(true); setMenu(null) } }} style={{font:`600 10px ${FONT}`,letterSpacing:".06em",color:"#ff8a6c",background:"rgba(8,12,8,.85)",border:"1px solid rgba(255,120,90,.45)",borderRadius:6,padding:"4px 8px",cursor:"pointer"}}>CLEAR</button>
         {zone && <button onClick={()=>setSheet(true)} style={{font:`600 10px ${FONT}`,letterSpacing:".06em",color:demo?C.gold:"#8fa08f",background:"rgba(8,12,8,.85)",border:`1px solid ${demo?"rgba(207,209,58,.4)":"#2a3a2c"}`,borderRadius:6,padding:"4px 8px",cursor:"pointer"}}>{demo?t("DEMO · SCARICA ZONA"):t("ZONA OFFLINE")}</button>}
         <input ref={file} type="file" multiple accept=".pmtiles" style={{display:"none"}} onChange={pick}/>
       </div>
@@ -136,8 +183,8 @@ export default function MapBull({ h }){
         onDelete={async()=>{ if(confirm("Rimuovere la zona offline dal telefono?")){ await clearZone(); setZone({}); setSheet(false) } }}
         onImport={()=>{ setSheet(false); file.current&&file.current.click() }}/>}
       {menu && (
-        <div style={{position:"absolute",left:Math.max(8,menu.xy.x-70),top:Math.max(8,menu.xy.y-10),display:"flex",flexWrap:"wrap",width:150,gap:6,padding:8,borderRadius:10,background:"rgba(8,12,8,.96)",border:`1px solid ${C.gold}`,zIndex:5}}>
-          {PT.map(k=><button key={k} onClick={()=>place(k)} style={{flex:"1 1 40%",font:`700 13px ${FONT}`,color:k[0]==="t"?"#ff8a6c":C.gold,background:"transparent",border:"1px solid #3a4a3a",borderRadius:6,padding:"7px 0"}}>{PTL[k]}</button>)}
+        <div style={{position:"absolute",left:Math.max(6,Math.min(menu.xy.x-110,((mapObj&&mapObj.getContainer().clientWidth)||320)-226)),top:Math.max(8,menu.xy.y-10),display:"flex",flexWrap:"wrap",width:220,gap:5,padding:8,borderRadius:10,background:"rgba(8,12,8,.96)",border:`1px solid ${C.gold}`,zIndex:5}}>
+          {PT.map(k=><button key={k} onClick={()=>place(k)} style={{flex:"1 1 17%",minWidth:0,font:`700 12px ${FONT}`,color:k[0]==="t"?"#ff8a6c":C.gold,background:points&&points[k]?"rgba(207,209,58,.12)":"transparent",border:"1px solid #3a4a3a",borderRadius:6,padding:"8px 0"}}>{PTL[k]}</button>)}
           <button onClick={()=>place("del")} style={{flex:"1 1 100%",font:`600 11px ${FONT}`,color:"#8fa08f",background:"transparent",border:"1px solid #2a3a2c",borderRadius:6,padding:"6px 0"}}>{t("Rimuovi punto vicino")}</button>
           <button onClick={()=>setMenu(null)} style={{flex:"1 1 100%",font:`600 11px ${FONT}`,color:"#8fa08f",background:"transparent",border:"none",padding:"2px 0"}}>{t("Annulla")}</button>
         </div>

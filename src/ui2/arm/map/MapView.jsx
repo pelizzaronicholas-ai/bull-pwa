@@ -68,12 +68,15 @@ export default function MapView({ mode, zone, pts, terrain, land, center, onLong
     const m = map.current; if(!m || !m.getSource("route")) return
     marks.current.forEach(k=>k.remove()); marks.current = []
     const add = (kind,label,p,opt)=>{ if(!p) return; marks.current.push(new maplibregl.Marker({element:mk(kind,label),...opt}).setLngLat([p.lon,p.lat]).addTo(m)) }
-    const chain = [pts.you, pts.wp1, pts.wp2, pts.t1].filter(Boolean)
+    // percorso: YOU -> WP1..WP5 -> T1..T5 (solo i punti presenti, in ordine)
+    const ORD = ["wp1","wp2","wp3","wp4","wp5","t1","t2","t3","t4","t5"]
+    const chain = [pts.you, ...ORD.map(k=>pts[k])].filter(Boolean)
     m.getSource("route").setData({ type:"Feature", properties:{}, geometry:{ type:"LineString", coordinates: chain.length>1 ? chain.map(p=>[p.lon,p.lat]) : [] } })
-    for(let i=chain.length-1;i<chain.length && i>=1;i++){ const a=chain[i-1], b=chain[i]
+    for(let i=1;i<chain.length;i++){ const a=chain[i-1], b=chain[i]
       add("dist", fmtDist(haversine(a,b)), { lat:(a.lat+b.lat)/2, lon:(a.lon+b.lon)/2 }, { offset:[0,-13] }) }
-    add("t","T2",pts.t2); add("t","T1",pts.t1); add("wp","WP2",pts.wp2); add("wp","WP1",pts.wp1); add("you","YOU",pts.you)
-    const key = JSON.stringify([pts.you&&1,pts.wp1,pts.wp2,pts.t1,pts.t2,land])
+    for(let n=5;n>=1;n--){ add("t","T"+n,pts["t"+n]); add("wp","WP"+n,pts["wp"+n]) }
+    add("you","YOU",pts.you)
+    const key = JSON.stringify([pts.you&&1,ORD.map(k=>pts[k]),land])
     if(last.current.key !== key){
       last.current.key = key
       const all = Object.values(pts).filter(Boolean)
