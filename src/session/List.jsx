@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react"
 import { listMeta, spaceInfo } from "./store.js"
-import { GRN, RED, BT, f, clock } from "./ui.jsx"
+import { GRN, RED, AMB, BT, f, clock } from "./ui.jsx"
 
 const MESI=["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"]
 const pad=n=>String(n).padStart(2,"0")
@@ -32,7 +32,7 @@ export default function List({onNew,onOpen,onProbe}){
       </div>
       <div style={{height:1,background:"#38412a",margin:"10px -16px 6px"}}/>
       {clips==null&&<div style={{color:"#9aa07a",padding:16}}>Caricamento…</div>}
-      {err&&<div style={{color:"#ffb020",fontSize:12}}>Archivio non leggibile: {err}</div>}
+      {err&&<div style={{color:AMB,fontSize:12}}>Archivio non leggibile: {err}</div>}
       {clips&&!shown.length&&<div style={{color:"#9aa07a",padding:"24px 0",textAlign:"center",font:"600 15px 'Barlow Condensed',sans-serif",letterSpacing:".08em"}}>{day?"NESSUNA SESSIONE IN QUESTO GIORNO":"NESSUNA SESSIONE REGISTRATA"}</div>}
       {shown.map(c=>{
         const d=new Date(c.created)

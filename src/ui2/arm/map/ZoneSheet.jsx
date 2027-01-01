@@ -61,7 +61,7 @@ export default function ZoneSheet({ t, zone, gps, getMapCenter, onClose, onDone,
           style={{width:"100%",boxSizing:"border-box",font:`600 14px ${FONT}`,color:C.white,background:"#0a110c",border:"1px solid #2a3a2c",borderRadius:8,padding:"10px 10px",outline:"none"}}/>
         <div style={{font:`500 12px ${FONT}`,color:"#c9cdbb",margin:"12px 0"}}>{t("Peso stimato")}: ≈ {mb} MB. {t("Serve la connessione solo per il download; dopo la mappa funziona offline.")}</div>
         </>}
-        {full && <div style={{font:`500 12px ${FONT}`,color:"#ffb86c",margin:"4px 0 12px"}}>{t("Hai raggiunto il limite di 5 zone: eliminane una per scaricarne un'altra.")}</div>}
+        {full && <div style={{font:`500 12px ${FONT}`,color:"#e2e46a",margin:"4px 0 12px"}}>{t("Hai raggiunto il limite di 5 zone: eliminane una per scaricarne un'altra.")}</div>}
         {st && <div style={{margin:"6px 0 12px"}}>
           <div style={{height:8,borderRadius:4,background:"#1d2c20",overflow:"hidden"}}><div style={{width:pct+"%",height:"100%",background:C.gold,transition:"width .2s"}}/></div>
           <div style={{font:`500 12px ${FONT}`,color:"#c9cdbb",marginTop:6}}>{st.phase} {pct}%{st.bytes?` · ${(st.bytes/1048576).toFixed(1)} MB`:""}</div>

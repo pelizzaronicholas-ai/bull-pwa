@@ -35,6 +35,7 @@ import { t, detectLang, setLang, getLang, speechLocale } from "./i18n.js"
 // PALETTE & COSTANTI
 // ═══════════════════════════════════════════════════════════════
 const LIMEA=FEATURES.ui2?"207,209,58":"198,212,106"
+const AMBRGB=FEATURES.ui2?"207,209,58":"240,180,41"   // ambra della versione classica → lime nella nuova interfaccia
 const GRN=FEATURES.ui2?"#cfd13a":"#c6d46a", AMB=FEATURES.ui2?"#cfd13a":"#f0b429", CYN=FEATURES.ui2?"#f6f4e9":"#8fb8c4", RED="#ef6a52", PRP="#b9a0d4"
 let _GRN=GRN // aggiornato da App ad ogni render per i sub-componenti fuori da App
 let _dk=true  // dark mode flag per sub-componenti
@@ -496,8 +497,8 @@ function ShotDots({total, remaining}){
     <div style={{display:"flex",gap:5,justifyContent:"center",marginTop:4}}>
       {Array.from({length:total},(_,i)=>(
         <div key={i} style={{width:12,height:12,borderRadius:"50%",
-          background:i<remaining?AMB:"rgba(240,180,41,.1)",
-          border:`1px solid ${i<remaining?"rgba(240,180,41,.7)":"rgba(240,180,41,.2)"}`,
+          background:i<remaining?AMB:`rgba(${AMBRGB},.1)`,
+          border:`1px solid ${i<remaining?`rgba(${AMBRGB},.7)`:`rgba(${AMBRGB},.2)`}`,
           transition:"all .2s"}}/>
       ))}
     </div>
@@ -2054,7 +2055,7 @@ export default function App(){
     .ui2t .orb{font-weight:800}
     .ui2t .ui2-chrome{display:none!important}
     .ui2on .ui2-hdr{display:none!important}
-    .ui2t .btn-prim{background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.04) 50%,rgba(0,0,0,.1)),linear-gradient(#d9b44a,#b08a22)!important;color:#0a0a05!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:14px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 18px rgba(186,150,42,.3)!important}
+    .ui2t .btn-prim{background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.04) 50%,rgba(0,0,0,.1)),linear-gradient(#d6d840,#a3a520)!important;color:#0a0a05!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:14px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 18px rgba(186,150,42,.3)!important}
     .ui2t .scan{display:none!important}
     .ui2t input[type=range]{accent-color:#cfd13a}
     .ui2t{background:#08100b!important;box-shadow:none!important}
@@ -2074,7 +2075,7 @@ export default function App(){
     .ui2t [style*="background: rgb(35, 42, 24)"],.ui2t [style*="background-color: rgb(35, 42, 24)"]{background:#101d0c!important}
     .ui2t [style*="background: rgb(26, 31, 19)"],.ui2t [style*="background-color: rgb(26, 31, 19)"]{background:#0c1510!important}
     .ui2t [style*="background: rgb(18, 21, 13)"],.ui2t [style*="background-color: rgb(18, 21, 13)"]{background:#08100b!important}
-    .ui2t [style*="background: rgb(198, 212, 106)"],.ui2t [style*="background-color: rgb(198, 212, 106)"]{background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.04) 50%,rgba(0,0,0,.1)),linear-gradient(#d9b44a,#b08a22)!important;color:#0a0a05!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)!important}
+    .ui2t [style*="background: rgb(198, 212, 106)"],.ui2t [style*="background-color: rgb(198, 212, 106)"]{background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.04) 50%,rgba(0,0,0,.1)),linear-gradient(#d6d840,#a3a520)!important;color:#0a0a05!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)!important}
     .ui2t [style*="rgba(198, 212, 106"]{border-color:rgba(207,209,58,.35)}
     .ui2on .scroll-panel{padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 12px;background:radial-gradient(120% 60% at 50% 0%,#0b1a10 0%,#08100b 40%,#020a05 100%)}
     .ui2-range{-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;background:#2a3a2c;outline:none}
@@ -2088,7 +2089,7 @@ export default function App(){
     <div style={{position:"fixed",inset:0,background:"#12150d",zIndex:9999,
       display:"flex",flexDirection:"column",alignItems:"center",
       opacity:splashFade?0:1,transition:"opacity .7s",pointerEvents:splashFade?"none":"all"}}>
-      <div style={{width:"100%",height:10,background:"repeating-linear-gradient(-45deg,#f0b429 0 10px,#12150d 10px 20px)"}}/>
+      <div style={{width:"100%",height:10,background:`repeating-linear-gradient(-45deg,${AMB} 0 10px,#12150d 10px 20px)`}}/>
       <div className="scan"/>
       <div style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",position:"relative",zIndex:1}}>
         <img src={bullLogoCompleto} alt="B.U.L.L." style={{width:"min(300px,78vw)",height:"auto"}}/>
@@ -2144,8 +2145,8 @@ export default function App(){
         insieme a ogni altro indicatore, lasciando il problema invisibile finché non si parlava a vuoto */}
     {(voiceTranscript||voiceState!=="idle"||voiceHealth==="dead"||(stageActive||stagePending||gara)||!HAS_SPEECH)&&(
       <div className="ui2-chrome" style={{fontSize:11,textAlign:"center",padding:"3px 12px",
-        borderBottom:`1px solid ${voiceHealth==="dead"?"rgba(239,106,82,.35)":stageActive?"rgba(240,180,41,.15)":stagePending?"rgba(143,184,196,.15)":T.hdrBorder}`,
-        background:voiceHealth==="dead"?(dk?"rgba(20,0,2,.95)":"rgba(239,106,82,.08)"):stageActive?(dk?"rgba(26,31,19,.9)":"rgba(240,180,41,.06)"):stagePending?(dk?"rgba(26,31,19,.95)":"rgba(143,184,196,.06)"):T.voiceBarBg,
+        borderBottom:`1px solid ${voiceHealth==="dead"?"rgba(239,106,82,.35)":stageActive?`rgba(${AMBRGB},.15)`:stagePending?"rgba(143,184,196,.15)":T.hdrBorder}`,
+        background:voiceHealth==="dead"?(dk?"rgba(20,0,2,.95)":"rgba(239,106,82,.08)"):stageActive?(dk?"rgba(26,31,19,.9)":`rgba(${AMBRGB},.06)`):stagePending?(dk?"rgba(26,31,19,.95)":"rgba(143,184,196,.06)"):T.voiceBarBg,
         color:voiceHealth==="dead"?RED:stageActive?AMB:stagePending?CYN:T.textDim}}>
         <div style={{flex:1,display:HAS_SPEECH?"block":"none"}}>
           {voiceHealth==="dead"
@@ -2229,7 +2230,7 @@ export default function App(){
         const mic=audioDb>-100?Math.max(0,Math.min(100,(audioDb+60)/60*100)):0
         return(
           <div style={{display:"flex",flexDirection:"column",gap:10,minHeight:"100%"}}>
-            <div style={{height:10,margin:"-12px -12px 0",background:"repeating-linear-gradient(-45deg,#f0b429 0 10px,#12150d 10px 20px)"}}/>
+            <div style={{height:10,margin:"-12px -12px 0",background:`repeating-linear-gradient(-45deg,${AMB} 0 10px,#12150d 10px 20px)`}}/>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>
               <div style={{minWidth:0}}>
                 <div style={{margin:0,fontSize:20,letterSpacing:".1em",lineHeight:1.05,fontFamily:"'Saira Stencil One',sans-serif",color:"#dccfa6",textTransform:"uppercase",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{currentStage.name}</div>
@@ -2421,7 +2422,7 @@ export default function App(){
                       {Math.abs(curSol.windMoa)>0.2&&<div style={{fontSize:9,color:CYN}}>{signW(curSol.windMoa)}</div>}
                     </>
                   )}
-                  <div style={{fontSize:11,color:"rgba(240,180,41,.6)",marginTop:4}}>{t(curTarget.pos)}</div>
+                  <div style={{fontSize:11,color:`rgba(${AMBRGB},.6)`,marginTop:4}}>{t(curTarget.pos)}</div>
                   <ShotDots total={curTarget.shots} remaining={shotsLeft}/>
                 </div>
               ):stagePending&&currentStage?(
@@ -2669,7 +2670,7 @@ export default function App(){
                 ))}
               </div>
               {!sol.supersonic&&(
-                <div style={{padding:"8px 10px",background:"rgba(240,180,41,.05)",border:"1px solid rgba(240,180,41,.2)",fontSize:9,color:AMB,marginBottom:8}}>
+                <div style={{padding:"8px 10px",background:`rgba(${AMBRGB},.05)`,border:`1px solid rgba(${AMBRGB},.2)`,fontSize:9,color:AMB,marginBottom:8}}>
                   {t("⚠ SUBSONICO A")} {dist}m
                 </div>
               )}
@@ -2745,7 +2746,7 @@ export default function App(){
               <div style={{...p2lab,margin:"6px 4px 8px"}}>{t("Dispositivi")}</div>
               <div style={{...p2card,...(bleConnected?p2gold:{}),padding:"12px 14px"}}>
                 <div style={{display:"flex",alignItems:"center",gap:12}}>
-                  <div style={{width:46,height:46,borderRadius:14,border:`1px solid ${bleConnected?"#7d6a2c":"#2a3a2d"}`,background:"#0c1510",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+                  <div style={{width:46,height:46,borderRadius:14,border:`1px solid ${bleConnected?"#6f7221":"#2a3a2d"}`,background:"#0c1510",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
                     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={bleConnected?"#cfd13a":"#8fa08f"} strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="2"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/></svg>
                   </div>
                   <div style={{flex:1,minWidth:0}}>
@@ -2760,7 +2761,7 @@ export default function App(){
               </div>
               <div style={{...p2card,...(visorOn?p2gold:{}),padding:"12px 14px"}}>
                 <div style={{display:"flex",alignItems:"center",gap:12}}>
-                  <div style={{width:46,height:46,borderRadius:14,border:`1px solid ${visorOn?"#7d6a2c":"#2a3a2d"}`,background:"#0c1510",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+                  <div style={{width:46,height:46,borderRadius:14,border:`1px solid ${visorOn?"#6f7221":"#2a3a2d"}`,background:"#0c1510",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
                     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={visorOn?"#cfd13a":"#8fa08f"} strokeWidth="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></svg>
                   </div>
                   <div style={{flex:1,minWidth:0}}>
@@ -3016,7 +3017,7 @@ export default function App(){
               <div style={{fontSize:12,letterSpacing:".18em",fontWeight:600,color:"#9aa07a",fontFamily:"'Barlow Condensed',sans-serif",marginBottom:8}}>{t("I TUOI STAGE —")} {stages.filter(x=>x.id>5).length}</div>
               {stages.filter(x=>x.id>5).map(x=>(
                 <div key={x.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,padding:"8px 10px",marginBottom:5,
-                  border:`1px solid ${currentStage?.id===x.id?"rgba(240,180,41,.5)":"#38412a"}`}}>
+                  border:`1px solid ${currentStage?.id===x.id?`rgba(${AMBRGB},.5)`:"#38412a"}`}}>
                   <div style={{minWidth:0,flex:1,cursor:"pointer"}} onClick={()=>loadStage(x)}>
                     <div style={{fontSize:14,color:currentStage?.id===x.id?AMB:"#dccfa6",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",fontFamily:"'Share Tech Mono',monospace"}}>{x.name}</div>
                     <div style={{fontSize:11,color:"#9aa07a",marginTop:2,fontFamily:"'Share Tech Mono',monospace"}}>{x.targets.map(t=>t.dist).join(" · ")} M</div>
@@ -3080,7 +3081,7 @@ export default function App(){
             {/* Messaggio errore / stato */}
             {bleError&&(
               <div style={{fontSize:11,color:AMB,marginTop:8,padding:"5px 8px",
-                background:"rgba(240,180,41,.04)",border:"1px solid rgba(240,180,41,.15)",borderRadius:3}}>
+                background:`rgba(${AMBRGB},.04)`,border:`1px solid rgba(${AMBRGB},.15)`,borderRadius:3}}>
                 {bleError}
               </div>
             )}
@@ -3093,8 +3094,8 @@ export default function App(){
               <div className="lbl" style={{marginBottom:6}}>DOPE CARD — {currentStage.name}</div>
               {stageSols.map((s,i)=>(
                 <div key={s.id} style={{display:"grid",gridTemplateColumns:"24px 44px 1fr 1fr 42px",gap:4,
-                  padding:"7px 6px",border:`1px solid ${i===tgtIdx&&stageActive?"rgba(240,180,41,.4)":grna(.06)}`,
-                  background:i===tgtIdx&&stageActive?"rgba(240,180,41,.04)":"transparent",
+                  padding:"7px 6px",border:`1px solid ${i===tgtIdx&&stageActive?`rgba(${AMBRGB},.4)`:grna(.06)}`,
+                  background:i===tgtIdx&&stageActive?`rgba(${AMBRGB},.04)`:"transparent",
                   marginBottom:2,cursor:"pointer",borderRadius:2}} onClick={()=>{setDist(s.dist);setActivePanel(null)}}>
                   <div className="orb" style={{fontSize:9,color:i===tgtIdx&&stageActive?AMB:grna(.35)}}>T{s.id}</div>
                   <div className="orb" style={{fontSize:11,color:i===tgtIdx&&stageActive?AMB:T.grn}}>{s.dist}m</div>
@@ -3307,8 +3308,8 @@ export default function App(){
                   {rows.map(r=>(
                     <div key={r.id} style={{display:"grid",gridTemplateColumns:"44px 1fr 1fr 1fr 36px",gap:3,
                       padding:"6px 4px",marginBottom:2,borderRadius:3,
-                      background:r.delta!=null&&Math.abs(r.delta)>0.3?"rgba(240,180,41,.04)":"rgba(185,160,212,.02)",
-                      border:`1px solid ${r.delta!=null&&Math.abs(r.delta)>0.5?"rgba(239,106,82,.3)":r.delta!=null&&Math.abs(r.delta)>0.2?"rgba(240,180,41,.25)":"rgba(185,160,212,.1)"}`}}>
+                      background:r.delta!=null&&Math.abs(r.delta)>0.3?`rgba(${AMBRGB},.04)`:"rgba(185,160,212,.02)",
+                      border:`1px solid ${r.delta!=null&&Math.abs(r.delta)>0.5?"rgba(239,106,82,.3)":r.delta!=null&&Math.abs(r.delta)>0.2?`rgba(${AMBRGB},.25)`:"rgba(185,160,212,.1)"}`}}>
                       <div className="orb" style={{fontSize:11,color:PRP,textAlign:"center"}}>{r.dist}m</div>
                       <div className="orb" style={{fontSize:11,color:"rgba(185,160,212,.6)",textAlign:"center"}}>{r.pred!=null?r.pred.toFixed(3):"—"}</div>
                       <div className="orb" style={{fontSize:11,color:T.grn,textAlign:"center"}}>{r.meas.toFixed(3)}</div>
@@ -3619,7 +3620,7 @@ export default function App(){
             </div>
             {/* Stability factor display */}
             <div style={LBL}>{t("FATTORE DI STABILITÀ (livello del mare)")}</div>
-            <div style={{background:"rgba(0,0,0,.3)",border:"1px solid rgba(240,180,41,.2)",borderRadius:4,
+            <div style={{background:"rgba(0,0,0,.3)",border:`1px solid rgba(${AMBRGB},.2)`,borderRadius:4,
               padding:"12px",textAlign:"center"}}>
               <span style={{fontFamily:"'Saira Stencil One',sans-serif",fontSize:16,color:AMB}}>
                 Sg = {Sg!==null?Sg:"—"}

@@ -56,7 +56,7 @@ export default function Reticolo({h}){
           <div style={{position:"absolute",right:10,bottom:10,border:`1px solid ${C.border}`,background:"rgba(8,16,11,.8)",borderRadius:12,padding:"4px 12px",font:"600 13px "+FONT}}>{caliber}</div>
         </div>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10,marginBottom:12}}>
-          <div style={{...card,borderColor:"#7a6428",padding:"10px 12px",textAlign:"center"}}><div style={lab}>{t("Alzo")}</div><div style={{font:"800 32px "+FONT,color:C.gold}}>{drop==null?"—":fmtN(Math.abs(drop),2)}</div><div style={{font:"700 14px "+FONT,color:C.gold}}>{uLbl}</div></div>
+          <div style={{...card,borderColor:"#6f7221",padding:"10px 12px",textAlign:"center"}}><div style={lab}>{t("Alzo")}</div><div style={{font:"800 32px "+FONT,color:C.gold}}>{drop==null?"—":fmtN(Math.abs(drop),2)}</div><div style={{font:"700 14px "+FONT,color:C.gold}}>{uLbl}</div></div>
           <div style={{...card,padding:"10px 12px",textAlign:"center"}}><div style={lab}>{t("Deriva")}</div><div style={{font:"800 32px "+FONT}}>{wind==null?"—":fmtN(Math.abs(wind),1)}</div><div style={{font:"700 14px "+FONT}}>{uLbl}</div></div>
           <div style={{...card,padding:"10px 12px",textAlign:"center",...(cant==null?{}:{borderColor:"#3d6a2a",background:"linear-gradient(160deg,#122a14,#0c1510)"})}}>
             <div style={lab}>CANT</div>
