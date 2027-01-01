@@ -28,7 +28,7 @@ function BigCompass({angle, onAngle}){
   const lx = Math.cos(rad)*104, ly = Math.sin(rad)*104
   const right = Math.cos(rad) >= 0
   return (
-    <svg ref={ref} data-noswipe="1" viewBox="-122 -122 244 244" role="img" aria-label="Direzione vento"
+    <svg ref={ref} data-noswipe="1" viewBox="-130 -130 260 260" role="img" aria-label="Direzione vento"
       onPointerDown={e=>{drag.current=true;e.currentTarget.setPointerCapture?.(e.pointerId);setFrom(e)}}
       onPointerMove={e=>{if(drag.current)setFrom(e)}}
       onPointerUp={()=>{drag.current=false}} onPointerCancel={()=>{drag.current=false}}
@@ -92,7 +92,7 @@ export default function VentoBull({h}){
       <div style={{display:"flex",alignItems:"center",gap:8,marginTop:6}}>
         {connected&&<IcSignal/>}
         <div>
-          <div style={{font:"600 14px "+FONT,color:"#cfd8cf"}}>{connected?<>{deviceName||"Windmeter"} <span style={{color:C.gold}}>{t("collegato")}</span></>:t("Nessun windmeter collegato")}</div>
+          <div style={{font:"600 14px "+FONT,color:"#cfd8cf"}}>{connected?<>Windmeter <span style={{color:C.gold}}>{t("collegato")}</span></>:t("Nessun windmeter collegato")}</div>
           <div style={{font:"500 11px "+FONT,color:C.label}}>{auto?t("tocca il quadrante per correzione manuale"):connected?t("tocca AUTO per tornare al windmeter"):t("tocca il quadrante per impostare la direzione")}</div>
         </div>
       </div>
