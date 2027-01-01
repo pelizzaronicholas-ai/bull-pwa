@@ -50,10 +50,11 @@ function DistPanel({h, onClose}){
 export default function HomeBull({h}){
   const { t, fmtN, unit, sol, distShown, distUnit, profileName, caliber, bcModel, bcVal,
     wind, windAngle, windLabelUnit, onOpen, goTab, timerShown, timerRunning, onTimer,
-    onToggleTimer, stageLabel, homeCard, onDist, rifleName, bulletLine } = h
+    onToggleTimer, stageLabel, homeCard, onDist, rifleName, bulletLine, onHomeCard, homeCardDefault, toM } = h
   const land = useLandscape()
   const sw = useSwipe(()=>goTab("stage"), null)
   const [distOpen, setDistOpen] = useState(false)
+  const [editCard, setEditCard] = useState(null)   // null = normale; array di testi = modifica distanze della range card
   const conv = unit==="MOA"?1:1/3.4377
   const drop = sol? sol.dropMoa*conv : null
   const windC = sol? sol.windMoa*conv : null
@@ -126,11 +127,33 @@ export default function HomeBull({h}){
     </div>
   )
 
+  const saveCard = ()=>{
+    // converte in metri, scarta valori non validi, ordina e toglie i doppi; servono 5 distanze
+    const ms = [...new Set((editCard||[]).map(s=>Math.round(toM(parseFloat(String(s).replace(",",".")))) ).filter(m=>Number.isFinite(m)&&m>=10&&m<=2000))].sort((a,b)=>a-b)
+    if(ms.length===5){ onHomeCard(ms); setEditCard(null) }
+  }
+  const okCard = editCard && new Set(editCard.map(s=>parseFloat(String(s).replace(",","."))).filter(n=>Number.isFinite(n)&&n>=10&&n<=2000)).size===5
+  const btnS = {height:28,padding:"0 10px",borderRadius:8,border:"1px solid #8f9328",background:"transparent",color:C.gold,font:"700 11px "+FONT,letterSpacing:".06em",cursor:"pointer"}
   const rangeCard = (
     <div style={{...card,padding:"8px 10px",minWidth:0}}>
-      <div style={lab}>{t("Range card personalizzata")}</div>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
+        <div style={lab}>{t("Range card personalizzata")}</div>
+        {editCard
+          ? <div data-noswipe style={{display:"flex",gap:6,marginLeft:"auto"}}>
+              <button style={btnS} onClick={()=>setEditCard(homeCard.map((_,i)=>String(homeCardDefault[i]!=null?Math.round(homeCardDefault[i]*(homeCard[i].dist/homeCard[i].m)):"")))}>{t("RIPRISTINA")}</button>
+              <button style={btnS} onClick={()=>setEditCard(null)}>{t("ANNULLA")}</button>
+              <button style={{...btnS,background:okCard?C.gold:"transparent",color:okCard?"#0a0a05":"#6b7560",borderColor:okCard?C.gold:"#3a4a3c"}} disabled={!okCard} onClick={saveCard}>{t("FATTO")}</button>
+            </div>
+          : <button data-noswipe style={btnS} onClick={()=>setEditCard(homeCard.map(r=>String(r.dist)))}>{t("MODIFICA")}</button>}
+      </div>
       <div style={{display:"grid",gridTemplateColumns:`repeat(${homeCard.length||5},1fr)`,gap:6,marginTop:6}}>
-        {homeCard.map(r=>(
+        {editCard
+          ? editCard.map((v,i)=>(
+              <input key={i} data-noswipe inputMode="numeric" value={v} aria-label={`${t("Distanza")} ${i+1}`}
+                onChange={e=>setEditCard(c=>c.map((x,j)=>j===i?e.target.value.replace(/[^0-9.,]/g,"").slice(0,4):x))}
+                style={{height:land?44:52,borderRadius:10,border:`1.5px solid ${C.gold}`,background:"#0a1208",color:C.white,textAlign:"center",font:"700 18px "+FONT,minWidth:0,width:"100%",boxSizing:"border-box"}}/>
+            ))
+          : homeCard.map(r=>(
           <button key={r.dist} onClick={()=>onDist(r.dist)} style={{height:land?44:52,borderRadius:10,cursor:"pointer",border:r.on?`1.5px solid ${C.gold}`:"1px solid #22362a",background:r.on?"rgba(207,209,58,.12)":"#0a120c",
             color:r.on?C.gold:sand,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:1,font:"600 12px "+FONT}}>
             <span style={{color:r.on?C.white:C.label}}>{r.dist} {distUnit}</span>

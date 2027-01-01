@@ -986,6 +986,9 @@ export default function App(){
   // MAPPA (modalità braccio): punti T1/T2/WP1/WP2 posizionati dall'utente + posizione GPS (attiva solo sulla pagina mappa)
   const [armPts, setArmPts] = useState(()=>{ try{ return JSON.parse(localStorage.getItem("bull_map_pts_v1")||"{}") }catch(e){ return {} } })
   useEffect(()=>{ try{ localStorage.setItem("bull_map_pts_v1", JSON.stringify(armPts)) }catch(e){} }, [armPts])
+  // Range card della Home: 5 distanze (in metri) modificabili dall'utente, separate per rimfire e centerfire
+  const [homeDists, setHomeDistsS] = useState(()=>{ try{ return JSON.parse(localStorage.getItem("bull_home_card_v1")||"{}") }catch(e){ return {} } })
+  const setHomeDists = (grp,arr)=>setHomeDistsS(o=>{ const n={...o}; if(arr) n[grp]=arr; else delete n[grp]; try{ localStorage.setItem("bull_home_card_v1", JSON.stringify(n)) }catch(e){}; return n })
   const [armGps, setArmGps] = useState(null)
   useEffect(()=>{
     if(!ARM || mainTab!=="mappa" || typeof navigator==="undefined" || typeof navigator.geolocation?.watchPosition!=="function") return
@@ -1906,10 +1909,13 @@ export default function App(){
       hasSession: FEATURES.session&&!ARM,
       rifleName: activeProfile?.rifle||"",
       bulletLine: activeProfile?.bulletName?`${activeProfile.rifle?activeProfile.rifle+" · ":""}${activeProfile.bulletName} ${fmtN(activeProfile.bulletWeightGr||0,0)} gr`:"",
-      homeCard: ARM ? (ammoGroup==="RIMFIRE"?[100,150,200,250,300]:[100,200,300,400,500]).map(d=>{
+      toM:d=>U.toM(d,units),
+      homeCardDefault: ammoGroup==="RIMFIRE"?[100,150,200,250,300]:[100,200,300,400,500],
+      onHomeCard: arr=>setHomeDists(ammoGroup==="RIMFIRE"?"RIMFIRE":"CF", arr),
+      homeCard: ARM ? ((homeDists[ammoGroup==="RIMFIRE"?"RIMFIRE":"CF"]||(ammoGroup==="RIMFIRE"?[100,150,200,250,300]:[100,200,300,400,500]))).map(d=>{
         const r=physSolve(d,ammoKey,scopeH,zeroM,wx,truingDF(activeProfile),bcModel,rifleOf(activeProfile))
         const cv=unit==="MOA"?1:1/3.4377
-        return {dist:U.dist(d,units), val:r?fmtN(Math.abs(r.dropMoa*cv),2):"—", on:Math.abs(d-dist)<0.5}
+        return {dist:U.dist(d,units), m:d, val:r?fmtN(Math.abs(r.dropMoa*cv),2):"—", on:Math.abs(d-dist)<0.5}
       }) : [],
     }
   })() : null
