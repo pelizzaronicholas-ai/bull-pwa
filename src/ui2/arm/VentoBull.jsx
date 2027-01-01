@@ -11,7 +11,7 @@ import { ArmBar } from "./StageBull.jsx"
 const lab = {font:"600 11px "+FONT,letterSpacing:".12em",color:C.label,textTransform:"uppercase"}
 
 // Bussola grande: Nord fisso in alto; tocco o trascinamento = direzione manuale (passo 5°)
-function BigCompass({angle, onAngle}){
+function BigCompass({angle, onAngle, bearing}){
   const a = Number.isFinite(angle)?angle:0
   const ref = useRef(null)
   const drag = useRef(false)
@@ -24,7 +24,10 @@ function BigCompass({angle, onAngle}){
     onAngle(d)
   }
   const ticks = Array.from({length:180},(_,i)=>i*2)
-  const rad = (a-90)*Math.PI/180
+  // l'etichetta dei gradi si sposta di lato se la bandierina della direzione di tiro è vicina
+  const diff = bearing!=null ? ((a-bearing+540)%360)-180 : 999
+  const la = Math.abs(diff)<24 ? a+(diff>=0?1:-1)*(24-Math.abs(diff)+8) : a
+  const rad = (la-90)*Math.PI/180
   const lx = Math.cos(rad)*104, ly = Math.sin(rad)*104
   const right = Math.cos(rad) >= 0
   return (
@@ -47,6 +50,10 @@ function BigCompass({angle, onAngle}){
       <text y="70" textAnchor="middle" fill="#ece9d8" style={{font:"600 17px "+FONT}}>S</text>
       <text x="-104" y="6" textAnchor="end" fill="#ece9d8" style={{font:"600 15px "+FONT}}>W</text>
       <line x1="-80" y1="0" x2="80" y2="0" stroke={C.gold} strokeWidth="1" strokeDasharray="3 3" opacity=".75"/>
+      {bearing!=null&&<g transform={`rotate(${bearing})`}>
+        <line x1="0" y1="-96" x2="0" y2="-112" stroke="#ff4d3d" strokeWidth="2"/>
+        <path d="M0 -112 L15 -106 L0 -100 Z" fill="#ff4d3d"/>
+      </g>}
       <g transform={`rotate(${a-90})`} style={{filter:`drop-shadow(0 0 6px ${C.gold})`}}>
         <path d="M0 -2.2 L66 -3.4 L86 0 L66 3.4 L0 2.2 Z" fill={C.gold}/>
       </g>
@@ -62,10 +69,10 @@ function IcSignal(){
 }
 
 export default function VentoBull({h}){
-  const { t, fmtN, wind, windAngle, windLabelUnit, connected, auto, deviceName, onAngle, onAuto, onOpenWind, goPage } = h
+  const { t, fmtN, wind, windAngle, windLabelUnit, connected, auto, deviceName, onAngle, onAuto, onOpenWind, goPage, refAbs, bearing, onRef, onBearing } = h
   const land = useLandscape()
   const sw = useSwipe(()=>goPage("mappa"), ()=>goPage("stage"))
-  const ang = Math.round(((windAngle%360)+360)%360)
+  const ang = Math.round((((refAbs?windAngle+bearing:windAngle)%360)+360)%360)
 
   const windCard = (
     <div onClick={onOpenWind} style={{...card,borderRadius:10,padding:land?"8px 12px 8px":"10px 14px 10px",cursor:"pointer"}}>
@@ -98,14 +105,32 @@ export default function VentoBull({h}){
       </div>
     </div>
   )
+  const pill = (on,label,f,dis)=>(
+    <button onClick={f} disabled={dis} style={{flex:1,font:"700 12px "+FONT,letterSpacing:".08em",padding:land?"2px 4px":"7px 4px",borderRadius:8,cursor:dis?"default":"pointer",border:`1px solid ${on?C.gold:"#2a3a2c"}`,color:on?"#0a0f0a":dis?"#5a665a":C.gold,background:on?C.gold:"transparent"}}>{label}</button>
+  )
+  const stepBtn = (lbl,d)=><button onClick={()=>onBearing(bearing+d)} style={{width:land?38:44,font:"700 13px "+FONT,padding:land?"1px 0":"6px 0",borderRadius:7,border:"1px solid #2a3a2c",color:C.gold,background:"transparent",cursor:"pointer"}}>{lbl}</button>
+  const refBlock = onRef ? (
+    <div style={{display:"flex",flexDirection:"column",gap:land?3:6}}>
+      <div style={{display:"flex",alignItems:"center",gap:8}}>
+        <span style={{...lab,color:"#8a968a",whiteSpace:"nowrap"}}>{t("Riferimento")}</span>
+        <div style={{display:"flex",gap:6,flex:1}}>{pill(!refAbs,t("RELATIVO"),()=>onRef(false),false)}{pill(!!refAbs,t("ASSOLUTO"),()=>onRef(true),auto)}</div>
+      </div>
+      {refAbs&&<div style={{display:"flex",alignItems:"center",gap:8}}>
+        <span style={{...lab,color:"#ff6b5a",whiteSpace:"nowrap"}}>{t("Direzione tiro")}</span>
+        <span style={{font:"700 18px "+FONT,color:C.white,minWidth:46}}>{String(Math.round(bearing)).padStart(3,"0")}°</span>
+        <div style={{display:"flex",gap:5}}>{stepBtn("−10",-10)}{stepBtn("−1",-1)}{stepBtn("+1",1)}{stepBtn("+10",10)}</div>
+      </div>}
+    </div>
+  ) : null
   const info = (
     <div style={{display:"flex",flexDirection:"column",gap:land?6:8,minWidth:0}}>
       {windCard}
       {row(t("Direzione"), `${ang}°`)}
       {autoBlock}
+      {refBlock}
     </div>
   )
-  const compass = <div style={{width:"100%",height:"100%",containerType:"size",display:"flex",alignItems:"center",justifyContent:"center"}}><div style={{width:"min(100cqw,100cqh)",height:"min(100cqw,100cqh)"}}><BigCompass angle={windAngle} onAngle={onAngle}/></div></div>
+  const compass = <div style={{width:"100%",height:"100%",containerType:"size",display:"flex",alignItems:"center",justifyContent:"center"}}><div style={{width:"min(100cqw,100cqh)",height:"min(100cqw,100cqh)"}}><BigCompass angle={refAbs?windAngle+bearing:windAngle} onAngle={onAngle} bearing={refAbs?bearing:null}/></div></div>
   const bg = `radial-gradient(120% 60% at 50% 0%,#0b1a10 0%,${C.screenBg} 40%,${C.screenBg2} 100%)`
   return (
     <div {...sw} style={{position:"relative",height:"100%",minHeight:"100%",display:"flex",flexDirection:"column",fontFamily:FONT,color:C.white,background:bg}}>

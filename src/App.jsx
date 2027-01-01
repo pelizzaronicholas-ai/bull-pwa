@@ -973,6 +973,11 @@ export default function App(){
   const [bleConnected, setBleConnected] = useState(false)
   const [windManual, setWindManual] = useState(false) // solo modalità braccio: direzione impostata a mano sul quadrante
   const windManualRef = useRef(false); windManualRef.current = windManual
+  // Riferimento del vento (solo modalità braccio, manuale): relativo alla linea di tiro oppure assoluto (Nord) con direzione di tiro.
+  // Il solver riceve sempre l'angolo relativo: wd_rel = wd_abs − direzione di tiro.
+  const [windRefAbs, setWindRefAbs] = useState(()=>{ try{ return localStorage.getItem("bull_wind_abs")==="1" }catch(e){ return false } })
+  const [fireBrg, setFireBrg] = useState(()=>{ try{ return (+localStorage.getItem("bull_fire_brg")||0)%360 }catch(e){ return 0 } })
+  const nrm360 = v=>((Math.round(v)%360)+360)%360
   const [bleName,      setBleName]      = useState("")
   // MAPPA (modalità braccio): punti T1/T2/WP1/WP2 posizionati dall'utente + posizione GPS (attiva solo sulla pagina mappa)
   const [armPts, setArmPts] = useState(()=>{ try{ return JSON.parse(localStorage.getItem("bull_map_pts_v1")||"{}") }catch(e){ return {} } })
@@ -1970,7 +1975,10 @@ export default function App(){
     return {
       t, fmtN, wind:wx.wind*k, windAngle:wx.windAngle, windLabelUnit: units==="imp"?"mph":"m/s",
       connected:bleConnected, auto:bleConnected&&!windManual, deviceName:bleName,
-      onAngle:a=>{ setWindManual(true); setWx(w=>({...w,windAngle:a})) }, onAuto:()=>setWindManual(false),
+      refAbs: windRefAbs && !(bleConnected&&!windManual), bearing:fireBrg,
+      onRef:abs=>{ setWindRefAbs(abs); try{ localStorage.setItem("bull_wind_abs",abs?"1":"0") }catch(e){} },
+      onBearing:b=>{ const nb=nrm360(b); if(windRefAbs&&!(bleConnected&&!windManual)) setWx(w=>({...w,windAngle:nrm360(w.windAngle+fireBrg-nb)})); setFireBrg(nb); try{ localStorage.setItem("bull_fire_brg",String(nb)) }catch(e){} },
+      onAngle:a=>{ const absNow=windRefAbs&&!(bleConnected&&!windManual); setWindManual(true); setWx(w=>({...w,windAngle:absNow?nrm360(a-fireBrg):a})) }, onAuto:()=>setWindManual(false),
       onOpenWind:()=>{setMainTab("home");setActivePanel("wind")}, goPage:armGo,
     }
   })() : null
