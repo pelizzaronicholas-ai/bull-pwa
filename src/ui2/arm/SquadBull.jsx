@@ -62,7 +62,10 @@ export default function SquadBull({ h }){
 
   const title = (
     <div style={{textAlign:land?"center":"right"}}>
-      <span style={{display:"inline-block",background:"transparent",font:`600 ${land?20:22}px ${FONT}`,letterSpacing:".08em",color:sand,borderBottom:`2px solid ${C.gold}`,boxShadow:`0 2px 8px -2px ${C.gold}`,padding:"0 6px 4px"}}>SQUADRA</span>
+      <div style={{display:"inline-block",position:"relative",padding:"0 6px 5px"}}>
+        <div style={{font:`600 ${land?20:22}px ${FONT}`,letterSpacing:".08em",color:sand}}>SQUADRA</div>
+        <div style={{position:"absolute",left:0,right:0,bottom:0,height:2,background:C.gold,borderRadius:1,filter:`drop-shadow(0 0 5px ${C.gold})`}}/>
+      </div>
     </div>
   )
   const list = (
