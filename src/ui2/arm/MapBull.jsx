@@ -73,7 +73,9 @@ export default function MapBull({ h }){
     else if(zone && zone.terrain){ (async()=>{ const pm = registerFile(zone.terrain.file); setTerrain(new PmTerrain(pm, await pm.getHeader())) })() }
   }, [zone && zone.terrain && zone.terrain.name, zone && zone.tiles && zone.tiles.when])
   // centro iniziale della mappa reale: zona scaricata / file importato / GPS
-  const zc = zone && zone.tiles ? [zone.tiles.center.lon, zone.tiles.center.lat]
+  // con più zone: quella più vicina al GPS, altrimenti l'ultima scaricata
+  const nearest = zone && zone.tiles && gps ? zone.tiles.zones.reduce((a,z)=>(haversine(gps,z.center)<haversine(gps,a.center)?z:a)) : null
+  const zc = zone && zone.tiles ? (nearest ? [nearest.center.lon,nearest.center.lat] : [zone.tiles.center.lon, zone.tiles.center.lat])
     : zone && zone.basemap && zone.basemap.bounds ? [(zone.basemap.bounds[0]+zone.basemap.bounds[2])/2,(zone.basemap.bounds[1]+zone.basemap.bounds[3])/2]
     : gps ? [gps.lon,gps.lat] : null
 

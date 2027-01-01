@@ -20,8 +20,22 @@ export async function putTiles(entries){ // entries: [[key, ArrayBuffer]]
   await new Promise((res, rej)=>{ const t = db.transaction(TL,"readwrite"), s = t.objectStore(TL); entries.forEach(([k,v])=>s.put(v,k)); t.oncomplete=res; t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error) })
 }
 export async function getTile(kind, z, x, y){ const db = await open(); return tx(db,"readonly",s=>s.get(`${kind}/${z}/${x}/${y}`),TL) }
-export async function saveTilesMeta(m){ const db = await open(); await tx(db,"readwrite",s=>s.put(m,"zone"),MT) }
-export async function clearTiles(){ const db = await open(); await tx(db,"readwrite",s=>s.clear(),TL); await tx(db,"readwrite",s=>s.delete("zone"),MT) }
+// elenco zone (max 5): [{id,name,center,radiusKm,bbox,when,bytes,build,basemapMaxZoom,terrainMaxZoom,hasTerrain}]
+export const MAX_ZONES = 5
+export async function getZones(){
+  const db = await open()
+  const z = await tx(db,"readonly",s=>s.get("zones"),MT)
+  if(z) return z
+  const old = await tx(db,"readonly",s=>s.get("zone"),MT)   // migrazione dal formato a zona singola
+  return old ? [{ id:"z"+(old.when||0), name:`${old.center.lat.toFixed(3)} N ${old.center.lon.toFixed(3)} E`, ...old }] : []
+}
+export async function saveZones(list){ const db = await open(); await tx(db,"readwrite",s=>{ s.delete("zone"); return s.put(list,"zones") },MT) }
+export async function deleteTiles(keys){
+  if(!keys.length) return
+  const db = await open()
+  await new Promise((res, rej)=>{ const t = db.transaction(TL,"readwrite"), s = t.objectStore(TL); keys.forEach(k=>s.delete(k)); t.oncomplete=res; t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error) })
+}
+export async function clearTiles(){ const db = await open(); await tx(db,"readwrite",s=>s.clear(),TL); await tx(db,"readwrite",s=>{ s.delete("zone"); return s.delete("zones") },MT) }
 
 // adattatore con la stessa interfaccia di PMTiles (getZxy) per il terreno scaricato
 export const tileStoreSource = kind => ({ getZxy: async (z,x,y)=>{ const d = await getTile(kind,z,x,y); return d ? { data:d } : undefined } })
@@ -59,8 +73,12 @@ export async function loadZone(){
       if(r) out[k] = { file:new File([r.blob], k+".pmtiles"), name:r.name, size:r.size, bounds:r.bounds }
     }
     const db2 = await open()
-    const meta = await tx(db2,"readonly",s=>s.get("zone"),MT)
-    if(meta) out.tiles = meta
+    const zs = await getZones()
+    if(zs.length){
+      const last = zs.reduce((a,b)=>(b.when>a.when?b:a))
+      out.tiles = { zones:zs, center:last.center, when:Math.max(...zs.map(z=>z.when)), bytes:zs.reduce((a,z)=>a+z.bytes,0),
+        basemapMaxZoom:Math.max(...zs.map(z=>z.basemapMaxZoom)), terrainMaxZoom:Math.max(...zs.map(z=>z.terrainMaxZoom||0)), hasTerrain:zs.some(z=>z.hasTerrain) }
+    }
     return out
   }catch(e){ return {} }
 }

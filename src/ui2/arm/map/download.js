@@ -2,7 +2,7 @@
 // solo i tile che servono e li salva sul telefono. Basemap = Protomaps (OpenStreetMap), terreno = Mapterhorn.
 import { PMTiles, FetchSource } from "pmtiles"
 import { lonLatToTile } from "./geo.js"
-import { putTiles, saveTilesMeta, clearTiles } from "./zones.js"
+import { putTiles, getZones, saveZones, deleteTiles, MAX_ZONES } from "./zones.js"
 
 // Le sorgenti si possono sostituire (prove) con globalThis.__bullMapSrc = { basemapUrls:()=>[...], terrainUrl:"..." }
 const ymd = d => d.toISOString().slice(0,10).replace(/-/g,"")
@@ -40,8 +40,41 @@ async function pickBasemap(urls, signal){
   throw new Error("Nessuna mappa Protomaps raggiungibile: controlla la connessione")
 }
 
+// il tile è coperto da una delle zone date?
+function covers(z, key){
+  const [kind,zz,x,y] = key.split("/"), Z = +zz, X = +x, Y = +y
+  const maxZ = kind==="basemap" ? z.basemapMaxZoom : (z.hasTerrain ? z.terrainMaxZoom : -1)
+  if(Z > maxZ) return false
+  const r = tileRange(z.bbox, Z); return X>=r.x0 && X<=r.x1 && Y>=r.y0 && Y<=r.y1
+}
+function keysOf(z){
+  const out = []
+  const plan = (kind,maxZ)=>{ for(let q=0;q<=maxZ;q++){ const r = tileRange(z.bbox,q); for(let x=r.x0;x<=r.x1;x++) for(let y=r.y0;y<=r.y1;y++) out.push(`${kind}/${q}/${x}/${y}`) } }
+  plan("basemap", z.basemapMaxZoom); if(z.hasTerrain) plan("terrain", z.terrainMaxZoom)
+  return out
+}
+// elimina una zona e solo i tile che nessun'altra zona usa
+export async function removeZone(id){
+  const list = await getZones(), z = list.find(q=>q.id===id); if(!z) return
+  const rest = list.filter(q=>q.id!==id)
+  await deleteTiles(keysOf(z).filter(k=>!rest.some(o=>covers(o,k))))
+  await saveZones(rest)
+}
+// controllo dello spazio prima di partire (quota del WebView, non lo spazio libero dell'intero telefono)
+export async function checkSpace(neededMB){
+  try{
+    if(navigator.storage && navigator.storage.estimate){
+      const e = await navigator.storage.estimate()
+      if(e.quota && e.quota - (e.usage||0) < neededMB*1.2*1048576) throw new Error(`Spazio insufficiente: servono circa ${neededMB} MB, liberi ${Math.max(0,Math.round((e.quota-(e.usage||0))/1048576))} MB`)
+    }
+  }catch(err){ if(/Spazio/.test(String(err.message))) throw err }
+}
+
 // onProgress({done,total,phase})
-export async function downloadZone({ center, radiusKm, onProgress, signal }){
+export async function downloadZone({ center, radiusKm, name, onProgress, signal }){
+  const existing = await getZones()
+  if(existing.length >= MAX_ZONES) throw new Error(`Hai già ${MAX_ZONES} zone: eliminane una prima`)
+  await checkSpace(estimateMB(center, radiusKm))
   const src = sources(), bb = bboxOf(center, radiusKm)
   onProgress&&onProgress({done:0,total:1,phase:"Cerco la mappa più recente…"})
   const baseUrl = await pickBasemap(src.basemapUrls(), signal)
@@ -52,8 +85,7 @@ export async function downloadZone({ center, radiusKm, onProgress, signal }){
   const jobs = []
   const plan = (kind, maxZ) => { for(let z=0; z<=maxZ; z++){ const r = tileRange(bb,z); for(let x=r.x0;x<=r.x1;x++) for(let y=r.y0;y<=r.y1;y++) jobs.push([kind,z,x,y]) } }
   plan("basemap", bz); if(terr) plan("terrain", tz)
-  await clearTiles()   // la nuova zona sostituisce la precedente
-  let done = 0, bytes = 0, i = 0, failed = 0, buf = []
+  let done = 0, bytes = 0, i = 0, failed = 0, buf = [], written = []
   const flush = async()=>{ const b = buf; buf = []; await putTiles(b) }
   const worker = async()=>{
     while(i < jobs.length){
@@ -61,7 +93,7 @@ export async function downloadZone({ center, radiusKm, onProgress, signal }){
       const [kind,z,x,y] = jobs[i++]
       try{
         const r = await (kind==="basemap"?base:terr).getZxy(z,x,y,signal)
-        if(r && r.data && r.data.byteLength){ buf.push([`${kind}/${z}/${x}/${y}`, r.data]); bytes += r.data.byteLength }
+        if(r && r.data && r.data.byteLength){ written.push(`${kind}/${z}/${x}/${y}`); buf.push([`${kind}/${z}/${x}/${y}`, r.data]); bytes += r.data.byteLength }
       }catch(e){ if(signal&&signal.aborted) throw e; failed++ }
       done++
       if(buf.length>=40) await flush()
@@ -69,9 +101,10 @@ export async function downloadZone({ center, radiusKm, onProgress, signal }){
     }
   }
   try{ await Promise.all(Array.from({length:6},worker)); await flush() }
-  catch(e){ await clearTiles().catch(()=>{}); throw e }
-  if(failed > jobs.length*0.2){ await clearTiles(); throw new Error("Troppi tile non scaricati: riprova con una connessione migliore") }
-  const meta = { center, radiusKm, bbox:bb, when:Date.now(), bytes, build:baseUrl.split("/").pop().replace(".pmtiles",""), basemapMaxZoom:bz, terrainMaxZoom:tz, hasTerrain:!!terr }
-  await saveTilesMeta(meta)
+  catch(e){ await deleteTiles(written.filter(k=>!existing.some(o=>covers(o,k)))).catch(()=>{}); throw e }
+  if(failed > jobs.length*0.2){ await deleteTiles(written.filter(k=>!existing.some(o=>covers(o,k)))); throw new Error("Troppi tile non scaricati: riprova con una connessione migliore") }
+  const nm = (name||"").trim() || `${center.lat.toFixed(3)} N ${center.lon.toFixed(3)} E`
+  const meta = { id:"z"+Date.now(), name:nm, center, radiusKm, bbox:bb, when:Date.now(), bytes, build:baseUrl.split("/").pop().replace(".pmtiles",""), basemapMaxZoom:bz, terrainMaxZoom:tz, hasTerrain:!!terr }
+  await saveZones([...existing, meta])
   return meta
 }
