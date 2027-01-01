@@ -21,6 +21,7 @@ const Stage2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Stage.jsx")) : null
 const StageBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/StageBull.jsx")) : null
 const VentoBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/VentoBull.jsx")) : null
 const MapBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/MapBull.jsx")) : null
+const SquadBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/SquadBull.jsx")) : null
 const ArmSoon = FEATURES.arm ? lazy(()=>import("./ui2/arm/ArmSoon.jsx")) : null
 const ARM_PAGES = ["stage","vento","mappa","squadra"]
 const Setup2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Setup.jsx")) : null
@@ -1961,7 +1962,8 @@ export default function App(){
     }
   })() : null
   const mapBullProps = (armPageOn && mainTab==="mappa") ? { t, goPage:armGo, gps:armGps, points:armPts, onPoints:setArmPts } : null
-  const armSoonProps = (armPageOn && mainTab!=="stage" && mainTab!=="vento" && mainTab!=="mappa") ? { page:mainTab, goPage:armGo, t } : null
+  const squadBullProps = (armPageOn && mainTab==="squadra") ? { t, goPage:armGo } : null
+  const armSoonProps = (armPageOn && mainTab!=="stage" && mainTab!=="vento" && mainTab!=="mappa" && mainTab!=="squadra") ? { page:mainTab, goPage:armGo, t } : null
   const setup2Props = (!!Setup2&&ui2Setup) ? {
     t, fmtN:ui2Fmt, unit, setUnit, units, setUnits, keepAwake, setKeepAwake, bright, setBright,
     temp:wx.temp, alt:wx.alt, visorOn, onVisor:toggleVisor, version:"3.0.0", onEnv:()=>{setMainTab("home");setActivePanel("wind")} } : null
@@ -2079,6 +2081,7 @@ export default function App(){
     {stageBullProps&&<Suspense fallback={null}><StageBull h={stageBullProps}/></Suspense>}
     {ventoBullProps&&<Suspense fallback={null}><VentoBull h={ventoBullProps}/></Suspense>}
     {mapBullProps&&<Suspense fallback={null}><MapBull h={mapBullProps}/></Suspense>}
+    {squadBullProps&&<Suspense fallback={null}><SquadBull h={squadBullProps}/></Suspense>}
     {armSoonProps&&<Suspense fallback={null}><ArmSoon h={armSoonProps}/></Suspense>}
     {profili2Props&&<Suspense fallback={null}><Profili2 h={profili2Props}/></Suspense>}
     {!home2On&&!profili2Props&&!armPageOn&&<>
