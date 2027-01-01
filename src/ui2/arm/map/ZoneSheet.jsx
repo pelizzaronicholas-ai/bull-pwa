@@ -1,0 +1,56 @@
+import React, { useState, useRef } from "react"
+import { C, FONT } from "../../tokens.js"
+import { downloadZone, estimateMB } from "./download.js"
+
+// Foglio "Zona offline": scegli il centro e il raggio, scarica, oppure elimina / importa un file .pmtiles.
+const btn = (on) => ({ font:`700 13px ${FONT}`, letterSpacing:".04em", padding:"10px 14px", borderRadius:9, cursor:"pointer", border:`1px solid ${C.gold}`, color:on?"#0a0f0a":C.gold, background:on?C.gold:"transparent" })
+
+export default function ZoneSheet({ t, zone, gps, getMapCenter, onClose, onDone, onDelete, onImport }){
+  const meta = zone && zone.tiles
+  const [src, setSrc] = useState(gps ? "gps" : "map")
+  const [km, setKm] = useState(5)
+  const [st, setSt] = useState(null)      // {done,total,phase,bytes}
+  const [err, setErr] = useState("")
+  const ctl = useRef(null)
+  const mc = getMapCenter && getMapCenter()
+  const center = src==="gps" && gps ? gps : mc
+  const mb = center ? estimateMB(center, km) : 0
+  const busy = !!st
+
+  const go = async ()=>{
+    setErr(""); ctl.current = new AbortController(); setSt({done:0,total:1,phase:t("Preparazione…")})
+    try{ const m = await downloadZone({ center, radiusKm:km, onProgress:setSt, signal:ctl.current.signal }); setSt(null); onDone(m) }
+    catch(e){ setSt(null); if(e && e.name!=="AbortError") setErr(String(e.message||e)) }
+  }
+  const pct = st ? Math.min(100, Math.round(st.done/Math.max(1,st.total)*100)) : 0
+  const chip = (on, label, f) => <button key={label} onClick={f} disabled={busy} style={{...btn(on),flex:1,padding:"9px 6px"}}>{label}</button>
+
+  return (
+    <div style={{position:"fixed",inset:0,zIndex:50,background:"rgba(0,0,0,.86)",display:"flex",alignItems:"center",justifyContent:"center",padding:12,overflowY:"auto"}} data-noswipe>
+      <div style={{width:"100%",maxWidth:430,maxHeight:"100%",overflowY:"auto",background:"#0c1510",border:"1px solid rgba(207,209,58,.4)",borderRadius:14,padding:16,fontFamily:FONT,color:C.white}}>
+        <div style={{font:`700 16px ${FONT}`,letterSpacing:".08em",color:C.gold,marginBottom:10}}>{t("ZONA OFFLINE")}</div>
+        {meta && <div style={{font:`500 12px ${FONT}`,color:"#c9cdbb",marginBottom:10,lineHeight:1.45}}>
+          {t("Zona salvata")}: {meta.center.lat.toFixed(3)} N {meta.center.lon.toFixed(3)} E · {t("raggio")} {meta.radiusKm} km · {Math.round(meta.bytes/1048576)} MB · {t("mappa del")} {String(meta.build).replace(/(\d{4})(\d{2})(\d{2})/,"$3/$2/$1")}{meta.hasTerrain?"":" · "+t("senza terreno")}
+        </div>}
+        <div style={{font:`600 11px ${FONT}`,letterSpacing:".08em",color:"#8fa08f",margin:"6px 0 6px"}}>{t("CENTRO DELLA ZONA")}</div>
+        <div style={{display:"flex",gap:8}}>{[gps&&chip(src==="gps",t("Dove sono"),()=>setSrc("gps")), chip(src==="map"||!gps,t("Centro mappa"),()=>setSrc("map"))].filter(Boolean)}</div>
+        <div style={{font:`600 11px ${FONT}`,letterSpacing:".08em",color:"#8fa08f",margin:"12px 0 6px"}}>{t("RAGGIO")}</div>
+        <div style={{display:"flex",gap:8}}>{[3,5,10].map(k=>chip(km===k,k+" km",()=>setKm(k)))}</div>
+        <div style={{font:`500 12px ${FONT}`,color:"#c9cdbb",margin:"12px 0"}}>{t("Peso stimato")}: ≈ {mb} MB. {t("Serve la connessione solo per il download; dopo la mappa funziona offline. Una nuova zona sostituisce la precedente.")}</div>
+        {st && <div style={{margin:"6px 0 12px"}}>
+          <div style={{height:8,borderRadius:4,background:"#1d2c20",overflow:"hidden"}}><div style={{width:pct+"%",height:"100%",background:C.gold,transition:"width .2s"}}/></div>
+          <div style={{font:`500 12px ${FONT}`,color:"#c9cdbb",marginTop:6}}>{st.phase} {pct}%{st.bytes?` · ${(st.bytes/1048576).toFixed(1)} MB`:""}</div>
+        </div>}
+        {err && <div style={{font:`500 12px ${FONT}`,color:"#ff8a6c",marginBottom:10}}>{err}</div>}
+        <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+          {busy ? <button onClick={()=>ctl.current&&ctl.current.abort()} style={{...btn(false),flex:1}}>{t("ANNULLA")}</button>
+                : <><button onClick={go} disabled={!center} style={{...btn(true),flex:2}}>{t("SCARICA ZONA")}</button><button onClick={onClose} style={{...btn(false),flex:1}}>{t("CHIUDI")}</button></>}
+        </div>
+        {!busy && <div style={{display:"flex",gap:14,marginTop:12,font:`500 11px ${FONT}`}}>
+          {(meta||zone&&zone.basemap) && <button onClick={onDelete} style={{background:"none",border:"none",color:"#ff8a6c",cursor:"pointer",padding:0,font:"inherit"}}>{t("Elimina zona")}</button>}
+          <button onClick={onImport} style={{background:"none",border:"none",color:"#8fa08f",cursor:"pointer",padding:0,font:"inherit"}}>{t("Importa file .pmtiles")}</button>
+        </div>}
+      </div>
+    </div>
+  )
+}

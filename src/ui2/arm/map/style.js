@@ -15,10 +15,14 @@ const contourLayers = (srcId) => [
 
 // Nessun livello con testo: niente font da scaricare, la mappa funziona interamente offline.
 export function realStyle(zone){
-  const sources = { base:{ type:"vector", url:"pmtiles://basemap.pmtiles", attribution:"© OpenStreetMap · Protomaps" }, contours:{ type:"geojson", data:{type:"FeatureCollection",features:[]} } }
+  const T = zone.tiles
+  const sources = { base: T ? { type:"vector", tiles:["btile://basemap/{z}/{x}/{y}"], minzoom:0, maxzoom:T.basemapMaxZoom, attribution:"© OpenStreetMap · Protomaps" }
+                           : { type:"vector", url:"pmtiles://basemap.pmtiles", attribution:"© OpenStreetMap · Protomaps" },
+    contours:{ type:"geojson", data:{type:"FeatureCollection",features:[]} } }
   const ls = layers("base", flavor(), { lang:"en" }).filter(l=>l.type!=="symbol")
   if(zone.terrain){
-    sources.terrain = { type:"raster-dem", url:"pmtiles://terrain.pmtiles", encoding:"terrarium", tileSize:512, attribution:"© Mapterhorn" }
+    sources.terrain = T ? { type:"raster-dem", tiles:["btile://terrain/{z}/{x}/{y}"], minzoom:0, maxzoom:T.terrainMaxZoom, encoding:"terrarium", tileSize:512, attribution:"© Mapterhorn" }
+                        : { type:"raster-dem", url:"pmtiles://terrain.pmtiles", encoding:"terrarium", tileSize:512, attribution:"© Mapterhorn" }
     ls.push({ id:"hill", type:"hillshade", source:"terrain", paint:{ "hillshade-exaggeration":.55, "hillshade-shadow-color":"#000", "hillshade-highlight-color":"rgba(207,209,58,.16)", "hillshade-accent-color":"#000" } })
   }
   ls.push(...contourLayers("contours"))

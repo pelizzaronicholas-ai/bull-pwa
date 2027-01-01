@@ -3,7 +3,7 @@ import maplibregl from "maplibre-gl"
 import "maplibre-gl/dist/maplibre-gl.css"
 import { demoStyle, realStyle, routeLayers } from "./style.js"
 import { demoGeo } from "./demo.js"
-import { getProtocol, registerFile } from "./zones.js"
+import { getProtocol, registerFile, registerTileProtocol } from "./zones.js"
 import { haversine } from "./geo.js"
 
 const LIME = "#cfd13a", RED = "#ff5a3c"
@@ -22,7 +22,7 @@ function mk(kind, label){
 }
 const fmtDist = m => m>=1000 ? (m/1000).toFixed(2).replace(".",",")+" km" : Math.round(m)+" m"
 
-export default function MapView({ mode, zone, pts, terrain, land, onLongPress, onScale, onReady }){
+export default function MapView({ mode, zone, pts, terrain, land, center, onLongPress, onScale, onReady }){
   const box = useRef(null), map = useRef(null), marks = useRef([]), last = useRef({})
   const cb = useRef({}); cb.current = { onLongPress, onScale }
 
@@ -32,13 +32,16 @@ export default function MapView({ mode, zone, pts, terrain, land, onLongPress, o
     const init = async () => {
       let style
       if(mode==="real"){
-        if(!protoDone){ maplibregl.addProtocol("pmtiles", getProtocol().tile); protoDone = true }
-        registerFile(zone.basemap.file); if(zone.terrain) registerFile(zone.terrain.file)
-        style = realStyle({ terrain:!!zone.terrain })
+        if(zone.tiles){ registerTileProtocol(maplibregl); style = realStyle({ tiles:zone.tiles, terrain:zone.tiles.hasTerrain }) }
+        else {
+          if(!protoDone){ maplibregl.addProtocol("pmtiles", getProtocol().tile); protoDone = true }
+          registerFile(zone.basemap.file); if(zone.terrain) registerFile(zone.terrain.file)
+          style = realStyle({ terrain:!!zone.terrain })
+        }
       } else style = demoStyle(demoGeo())
       if(dead) return
       m = new maplibregl.Map({ container:box.current, style, attributionControl:false, interactive:true, fadeDuration:0,
-        dragRotate:false, pitchWithRotate:false, touchPitch:false, renderWorldCopies:false, center:[11.0873,45.9256], zoom:14, maxZoom:17.5 })
+        dragRotate:false, pitchWithRotate:false, touchPitch:false, renderWorldCopies:false, center:center||[11.0873,45.9256], zoom:14, maxZoom:17.5 })
       m.touchZoomRotate.disableRotation()
       map.current = m
       m.on("load", ()=>{
@@ -58,7 +61,7 @@ export default function MapView({ mode, zone, pts, terrain, land, onLongPress, o
     }
     init()
     return ()=>{ dead = true; marks.current.forEach(k=>k.remove()); marks.current=[]; if(m) m.remove(); map.current=null }
-  }, [mode, zone&&zone.basemap&&zone.basemap.name, zone&&zone.terrain&&zone.terrain.name])
+  }, [mode, zone&&zone.basemap&&zone.basemap.name, zone&&zone.terrain&&zone.terrain.name, zone&&zone.tiles&&zone.tiles.when])
 
   // marker, tratta e adattamento vista
   function sync(){

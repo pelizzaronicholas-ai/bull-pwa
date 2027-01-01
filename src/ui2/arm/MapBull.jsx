@@ -7,7 +7,8 @@ import { ArmBar } from "./StageBull.jsx"
 import { useSwipe, sand } from "./armShared.jsx"
 import { haversine, sampleRoute, fmtCoord } from "./map/geo.js"
 import { DEMO_POINTS, DEMO_CENTER, demoElev } from "./map/demo.js"
-import { loadZone, saveZoneFile, clearZone, registerFile } from "./map/zones.js"
+import { loadZone, saveZoneFile, clearZone, registerFile, tileStoreSource } from "./map/zones.js"
+import ZoneSheet from "./map/ZoneSheet.jsx"
 import { PmTerrain } from "./map/terrain.js"
 import Profile from "./map/Profile.jsx"
 import { PMTiles, FileSource } from "pmtiles"
@@ -61,13 +62,20 @@ export default function MapBull({ h }){
   const [menu, setMenu] = useState(null)
   const [elev, setElev] = useState(null)
   const file = useRef(null)
+  const [mapObj, setMapObj] = useState(null)
+  const [sheet, setSheet] = useState(false)
 
   useEffect(()=>{ loadZone().then(z=>setZone(z)) }, [])
-  const real = !!(zone && zone.basemap)
+  const real = !!(zone && (zone.basemap || zone.tiles))
   useEffect(()=>{
     setTerrain(null)
-    if(zone && zone.terrain){ (async()=>{ const pm = registerFile(zone.terrain.file); setTerrain(new PmTerrain(pm, await pm.getHeader())) })() }
-  }, [zone && zone.terrain && zone.terrain.name])
+    if(zone && zone.tiles && zone.tiles.hasTerrain) setTerrain(new PmTerrain(tileStoreSource("terrain"), { minZoom:0, maxZoom:zone.tiles.terrainMaxZoom }))
+    else if(zone && zone.terrain){ (async()=>{ const pm = registerFile(zone.terrain.file); setTerrain(new PmTerrain(pm, await pm.getHeader())) })() }
+  }, [zone && zone.terrain && zone.terrain.name, zone && zone.tiles && zone.tiles.when])
+  // centro iniziale della mappa reale: zona scaricata / file importato / GPS
+  const zc = zone && zone.tiles ? [zone.tiles.center.lon, zone.tiles.center.lat]
+    : zone && zone.basemap && zone.basemap.bounds ? [(zone.basemap.bounds[0]+zone.basemap.bounds[2])/2,(zone.basemap.bounds[1]+zone.basemap.bounds[3])/2]
+    : gps ? [gps.lon,gps.lat] : null
 
   const demo = !real
   const you = gps || (demo ? DEMO_POINTS.you : null)
@@ -111,17 +119,20 @@ export default function MapBull({ h }){
 
   const mapPanel = (
     <div style={{...card,position:"relative",overflow:"hidden",flex:1,minHeight:0,padding:0}} data-noswipe>
-      {zone && <Suspense fallback={null}><MapView mode={real?"real":"demo"} zone={zone} pts={pts} terrain={terrain} land={land} onScale={setScale} onLongPress={(ll,xy)=>setMenu({ll,xy})}/></Suspense>}
+      {zone && <Suspense fallback={null}><MapView mode={real?"real":"demo"} zone={zone} pts={pts} terrain={terrain} land={land} center={real?zc:null} onReady={setMapObj} onScale={setScale} onLongPress={(ll,xy)=>setMenu({ll,xy})}/></Suspense>}
       <div style={{position:"absolute",top:land?-16:10,right:land?14:10,pointerEvents:"none"}}><Compass size={land?52:62}/></div>
       {sc&&<div style={{position:"absolute",left:12,bottom:9,pointerEvents:"none",color:"#d9d7bf",font:`600 10px ${FONT}`,textShadow:"0 0 4px #000"}}>
         <div style={{position:"relative",width:sc.px,height:12,borderLeft:"1.5px solid #d9d7bf",borderBottom:"1.5px solid #d9d7bf",borderRight:"1.5px solid #d9d7bf",boxSizing:"content-box",marginBottom:2}}><span style={{position:"absolute",left:"50%",bottom:0,height:5,borderLeft:"1.5px solid #d9d7bf"}}/></div>
         <div style={{position:"relative",width:sc.px,height:12}}><span style={{position:"absolute",left:0,transform:"translateX(-30%)"}}>0</span><span style={{position:"absolute",left:"50%",transform:"translateX(-50%)"}}>{sc.L/2}</span><span style={{position:"absolute",right:0,transform:"translateX(55%)",whiteSpace:"nowrap"}}>{sc.L} m</span></div>
       </div>}
       <div style={{position:"absolute",right:8,bottom:7,display:"flex",gap:6,alignItems:"center"}}>
-        {demo && zone && <button onClick={()=>file.current&&file.current.click()} style={{font:`600 10px ${FONT}`,letterSpacing:".06em",color:C.gold,background:"rgba(8,12,8,.85)",border:"1px solid rgba(207,209,58,.4)",borderRadius:6,padding:"4px 8px",cursor:"pointer"}}>{t("DEMO · IMPORTA ZONA")}</button>}
-        {real && <button onClick={async()=>{ if(confirm("Rimuovere la zona offline dal telefono?")){ await clearZone(); setZone({}) } }} style={{font:`600 10px ${FONT}`,color:"#8fa08f",background:"rgba(8,12,8,.8)",border:"1px solid #2a3a2c",borderRadius:6,padding:"4px 8px",cursor:"pointer"}}>{t("ZONA OFFLINE")}</button>}
+        {zone && <button onClick={()=>setSheet(true)} style={{font:`600 10px ${FONT}`,letterSpacing:".06em",color:demo?C.gold:"#8fa08f",background:"rgba(8,12,8,.85)",border:`1px solid ${demo?"rgba(207,209,58,.4)":"#2a3a2c"}`,borderRadius:6,padding:"4px 8px",cursor:"pointer"}}>{demo?t("DEMO · SCARICA ZONA"):t("ZONA OFFLINE")}</button>}
         <input ref={file} type="file" multiple accept=".pmtiles" style={{display:"none"}} onChange={pick}/>
       </div>
+      {sheet && <ZoneSheet t={t} zone={zone} gps={gps} getMapCenter={()=>{ const c = mapObj && mapObj.getCenter(); return c ? {lat:c.lat,lon:c.lng} : (gps||null) }}
+        onClose={()=>setSheet(false)} onDone={async()=>{ setZone(await loadZone()); setSheet(false) }}
+        onDelete={async()=>{ if(confirm("Rimuovere la zona offline dal telefono?")){ await clearZone(); setZone({}); setSheet(false) } }}
+        onImport={()=>{ setSheet(false); file.current&&file.current.click() }}/>}
       {menu && (
         <div style={{position:"absolute",left:Math.max(8,menu.xy.x-70),top:Math.max(8,menu.xy.y-10),display:"flex",flexWrap:"wrap",width:150,gap:6,padding:8,borderRadius:10,background:"rgba(8,12,8,.96)",border:`1px solid ${C.gold}`,zIndex:5}}>
           {PT.map(k=><button key={k} onClick={()=>place(k)} style={{flex:"1 1 40%",font:`700 13px ${FONT}`,color:k[0]==="t"?"#ff8a6c":C.gold,background:"transparent",border:"1px solid #3a4a3a",borderRadius:6,padding:"7px 0"}}>{PTL[k]}</button>)}
