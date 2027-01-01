@@ -27,7 +27,7 @@ const BAR_ICON = {
   mappa:()=><svg width="26" height="22" viewBox="0 0 26 22" {...icn} aria-hidden="true"><path d="M2 5l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M8 3v14M14 5v14"/><circle cx="19" cy="9" r="2.2"/></svg>,
   squadra:()=><svg width="26" height="22" viewBox="0 0 26 22" {...icn} aria-hidden="true"><circle cx="13" cy="7" r="3"/><circle cx="5.5" cy="9" r="2.3"/><circle cx="20.5" cy="9" r="2.3"/><path d="M7 19c0-3.5 2.7-6 6-6s6 2.5 6 6zM1.5 18c0-2.5 1.7-4.4 4-4.6M24.5 18c0-2.5-1.7-4.4-4-4.6"/></svg>,
 }
-export function ArmBar({active, go, land, icons}){
+export function ArmBar({active, go, land, icons=true}){
   const idx = Math.max(0, PAGES.findIndex(p=>p[0]===active))
   const dots = (
     <div style={{display:"flex",alignItems:"center",gap:land?6:5}} aria-hidden="true">
