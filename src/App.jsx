@@ -18,6 +18,9 @@ import bullLogoCompleto from "./brand/bull-logo-completo.svg"
 import { Head as Page2Head, Seg as Page2Seg, card as p2card, goldGlow as p2gold, lab as p2lab } from "./ui2/Page.jsx"
 const Profili2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Profili.jsx")) : null
 const Stage2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Stage.jsx")) : null
+const StageBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/StageBull.jsx")) : null
+const ArmSoon = FEATURES.arm ? lazy(()=>import("./ui2/arm/ArmSoon.jsx")) : null
+const ARM_PAGES = ["stage","vento","mappa","squadra"]
 const Setup2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Setup.jsx")) : null
 const Home2 = FEATURES.ui2 ? lazy(()=>import(FEATURES.arm ? "./ui2/arm/HomeBull.jsx" : "./ui2/Home.jsx")) : null
 const SessionTab = FEATURES.session ? lazy(()=>import("./session/SessionTab.jsx")) : null
@@ -1910,6 +1913,31 @@ export default function App(){
     onStop:()=>{ if(stageActive){setStageActive(false);setStagePending(false);stageRef.current=null;stopTimer();speak(t("Interrotto"))}
       else{setStagePending(false);stagePendingRef.current=false;stageRef.current=null;setCurrentStage(null);speak(t("Annullato"))} }
   } : null
+  // ── Modalità braccio: gruppo pagine STAGE · VENTO · MAPPA · SQUADRA (solo build ARM) ──
+  const [armSel, setArmSel] = useState(0)
+  const armPageOn = FEATURES.arm && ARM_PAGES.includes(mainTab) && !activePanel
+  const armGo = pg=>{ setMainTab(pg==="home"?"home":pg); setActivePanel(null) }
+  const stageBullProps = (armPageOn && mainTab==="stage") ? (()=>{
+    const fmtN=(v,d=2)=>{const s=(+v).toFixed(d);return ui2Lang==="en"?s:s.replace(".",",")}
+    const ts = stage2Sel?.targets||[]
+    const sel = Math.max(0,Math.min(stageActive?tgtIdx:armSel, ts.length-1))
+    const tg = ts[sel]
+    const r = tg ? physSolve(tg.dist,ammoKey,scopeH,zeroM,wx,truingDF(activeProfile),bcModel,rifleOf(activeProfile)) : null
+    const cv = unit==="MOA"?1:1/3.4377
+    return {
+      t, fmtN, unit, stageName: stage2Sel?stage2Sel.name.split("—")[0].trim():"",
+      targets: ts.map((x,i)=>({label:`T${x.id??i+1}`, dist:U.dist(x.dist,units), unit:U.distL(units), shots:x.shots})),
+      selIdx: sel, onSelect:i=>{ if(!stageActive) setArmSel(i) },
+      drop: r?r.dropMoa*cv:null, windC: r?r.windMoa*cv:null,
+      wind: units==="imp"?wx.wind*2.237:wx.wind, windAngle: ((wx.windAngle%360)+360)%360, windLabelUnit: units==="imp"?"mph":"m/s",
+      caliber: (ammoKey||"").split(" ")[0], rifleName: activeProfile?.rifle||"",
+      bulletLine: activeProfile?.bulletName?`${activeProfile.rifle?activeProfile.rifle+" · ":""}${activeProfile.bulletName} ${fmtN(activeProfile.bulletWeightGr||0,0)} gr`:"",
+      bcModel: r?.model||activeProfile?.bcModel||bcModel, bcVal: r?.bcUsed??0,
+      onOpen:p=>{ if(p==="profiles"){setMainTab("profiles");setActivePanel(null)} else {setMainTab("home");setActivePanel(p)} },
+      goPage: armGo,
+    }
+  })() : null
+  const armSoonProps = (armPageOn && mainTab!=="stage") ? { page:mainTab, goPage:armGo, t } : null
   const setup2Props = (!!Setup2&&ui2Setup) ? {
     t, fmtN:ui2Fmt, unit, setUnit, units, setUnits, keepAwake, setKeepAwake, bright, setBright,
     temp:wx.temp, alt:wx.alt, visorOn, onVisor:toggleVisor, version:"3.0.0", onEnv:()=>{setMainTab("home");setActivePanel("wind")} } : null
@@ -2024,8 +2052,10 @@ export default function App(){
 
   <div className={`vg-root${FEATURES.ui2?" ui2t":""}${(!activePanel||activePanel==="stage"||activePanel==="wind")?" ui2on":""}${mainTab==="session"&&sessMode==="capture"&&!activePanel?" ui2cap":""}`} style={FEATURES.ui2&&bright<1?{"--ui2-dim":1-bright}:undefined}>
     {home2On&&<Suspense fallback={null}><Home2 h={home2Props}/></Suspense>}
+    {stageBullProps&&<Suspense fallback={null}><StageBull h={stageBullProps}/></Suspense>}
+    {armSoonProps&&<Suspense fallback={null}><ArmSoon h={armSoonProps}/></Suspense>}
     {profili2Props&&<Suspense fallback={null}><Profili2 h={profili2Props}/></Suspense>}
-    {!home2On&&!profili2Props&&<>
+    {!home2On&&!profili2Props&&!armPageOn&&<>
     {T.scan&&<div className="scan"/>}
 
     {/* ═══ HEADER ═══ */}

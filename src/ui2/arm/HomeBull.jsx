@@ -5,51 +5,10 @@ import { Logo, IcChevR, IcPlay, IcStop, IcWind } from "../icons.jsx"
 import TabBar from "../TabBar.jsx"
 import { card, goldGlow } from "../Page.jsx"
 import { useLandscape } from "./useOrient.js"
+import { IcRifle, Dial, windWord, useSwipe, sand } from "./armShared.jsx"
 
 // HOME nuova (mockup 1/1/2027), verticale e orizzontale. Stessi dati di ui2/Home.jsx: cambia solo la presentazione.
 const lab = {font:"600 11px "+FONT,letterSpacing:".12em",color:C.label,textTransform:"uppercase"}
-const sand = "#e9e7d8"
-
-function IcRifle(){
-  return (
-    <svg width="34" height="16" viewBox="0 0 34 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M1 6h20l2-2h6v3h3v2h-9l-2 5h-3l1-5H8l-3 3H2z"/>
-    </svg>
-  )
-}
-
-// Quadrante vento: Nord in alto e fisso, freccia all'angolo del vento
-function Dial({angle, size}){
-  const a = Number.isFinite(angle)?angle:0
-  const ticks = Array.from({length:72},(_,i)=>i*5)
-  return (
-    <svg width={size||"100%"} height={size||"100%"} viewBox="-70 -70 140 140" aria-hidden="true" style={{display:"block",maxWidth:"100%",maxHeight:"100%"}}>
-      <circle r="66" fill="#070d09" stroke="#2a3a2c" strokeWidth="1.6"/>
-      <circle r="47" fill="none" stroke="#1a281c" strokeWidth="1"/>
-      <circle r="28" fill="none" stroke="#162319" strokeWidth="1"/>
-      {ticks.map(d=>{
-        const major = d%90===0, mid = d%30===0
-        return <line key={d} x1="0" y1="-66" x2="0" y2={major?-57:mid?-60:-62.5} stroke={major?"#b9c2b4":mid?"#6f7d6f":"#3a4a3c"} strokeWidth={major?1.8:1} transform={`rotate(${d})`}/>
-      })}
-      <text y="-40" textAnchor="middle" fill={sand} style={{font:"700 12px "+FONT}}>N</text>
-      <text y="47" textAnchor="middle" fill={sand} style={{font:"700 12px "+FONT}}>S</text>
-      <line x1="-58" y1="0" x2="58" y2="0" stroke={C.gold} strokeWidth="1.2" strokeDasharray="4 3" opacity=".8"/>
-      <g transform={`rotate(${a-90})`} style={{filter:`drop-shadow(0 0 5px ${C.gold})`}}>
-        <line x1="0" y1="0" x2="44" y2="0" stroke={C.gold} strokeWidth="3"/>
-        <path d="M56 0l-14 -6v12z" fill={C.gold}/>
-      </g>
-      <circle r="7" fill={C.gold} style={{filter:`drop-shadow(0 0 6px ${C.gold})`}}/><circle r="2.4" fill="#0a0f0a"/>
-      <text x="60" y="-8" textAnchor="end" fill={C.gold} style={{font:"700 11px "+FONT}}>{Math.round(a)}°</text>
-    </svg>
-  )
-}
-
-function windWord(angle, t){
-  const a = ((angle%360)+360)%360
-  if(a>=22.5&&a<157.5) return t("Da destra")
-  if(a>=202.5&&a<337.5) return t("Da sinistra")
-  return a<22.5||a>=337.5 ? t("Frontale") : t("Di coda")
-}
 
 // Pannello distanza: tastierino, passi −10 −5 −1 +1 +5 +10, comando vocale
 function DistPanel({h, onClose}){
@@ -93,6 +52,7 @@ export default function HomeBull({h}){
     wind, windAngle, windLabelUnit, onOpen, goTab, timerShown, timerRunning, onTimer,
     onToggleTimer, stageLabel, homeCard, onDist, rifleName, bulletLine } = h
   const land = useLandscape()
+  const sw = useSwipe(()=>goTab("stage"), null)
   const [distOpen, setDistOpen] = useState(false)
   const conv = unit==="MOA"?1:1/3.4377
   const drop = sol? sol.dropMoa*conv : null
@@ -136,7 +96,7 @@ export default function HomeBull({h}){
           <div style={{font:`800 ${big}px ${FONT}`,lineHeight:1,color:sand,letterSpacing:"-.01em"}}>{windC==null?"—":fmtN(Math.abs(windC),1)}</div>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline"}}>
             <span style={{font:"800 18px "+FONT,color:sand}}>{uLbl}</span>
-            {land&&<button onClick={()=>onOpen("wind")} aria-label={t("Vento")} style={{background:"none",border:"none",cursor:"pointer",padding:0,color:C.gold,font:"600 12px "+FONT,display:"flex",alignItems:"center",gap:4}}>↗ {windC==null?"—":fmtN(Math.abs(windC),1)} <IcChevR/></button>}
+            {land&&<button onClick={()=>onOpen("wind")} aria-label={t("Vento")} style={{background:"none",border:"none",cursor:"pointer",padding:0,color:C.gold,font:"600 12px "+FONT,display:"flex",alignItems:"center",gap:4}}>{windC!=null&&windC<0?"↖":"↗"} {windC==null?"—":fmtN(Math.abs(windC),1)} <IcChevR/></button>}
           </div>
           <div style={{height:4,borderRadius:2,background:"#1a221b",marginTop:8,overflow:"hidden"}}><div style={{width:`${windC==null?0:Math.min(1,Math.abs(windC)/(unit==="MOA"?20:6))*100}%`,height:"100%",background:"linear-gradient(90deg,#8d978d,#f6f4e9)"}}/></div>
         </div>
@@ -186,7 +146,7 @@ export default function HomeBull({h}){
   )
 
   return (
-    <div style={{position:"relative",height:"100%",minHeight:"100%",display:"flex",flexDirection:"column",fontFamily:FONT,color:C.white,
+    <div {...sw} style={{position:"relative",height:"100%",minHeight:"100%",display:"flex",flexDirection:"column",fontFamily:FONT,color:C.white,
       background:`radial-gradient(120% 60% at 50% 0%,#0b1a10 0%,${C.screenBg} 40%,${C.screenBg2} 100%)`}}>
       {land ? (
         <div style={{flex:1,minHeight:0,display:"grid",gap:8,padding:"calc(env(safe-area-inset-top,0px) + 6px) calc(env(safe-area-inset-right,0px) + 10px) 6px calc(env(safe-area-inset-left,0px) + 10px)",
