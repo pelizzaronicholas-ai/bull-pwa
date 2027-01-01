@@ -136,7 +136,7 @@ export default function HomeBull({h}){
           <div style={{font:`800 ${big}px ${FONT}`,lineHeight:1,color:sand,letterSpacing:"-.01em"}}>{windC==null?"—":fmtN(Math.abs(windC),1)}</div>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline"}}>
             <span style={{font:"800 18px "+FONT,color:sand}}>{uLbl}</span>
-            {land&&<button onClick={()=>onOpen("wind")} aria-label={t("Vento")} style={{background:"none",border:"none",cursor:"pointer",padding:0,color:C.gold,font:"600 12px "+FONT,display:"flex",alignItems:"center",gap:4}}>{windC!=null&&windC<0?"↖":"↗"} {windC==null?"—":fmtN(Math.abs(windC),1)} <IcChevR/></button>}
+            {land&&<button onClick={()=>onOpen("wind")} aria-label={t("Vento")} style={{background:"none",border:"none",cursor:"pointer",padding:0,color:C.gold,font:"600 12px "+FONT,display:"flex",alignItems:"center",gap:4}}>↗ {windC==null?"—":fmtN(Math.abs(windC),1)} <IcChevR/></button>}
           </div>
           <div style={{height:4,borderRadius:2,background:"#1a221b",marginTop:8,overflow:"hidden"}}><div style={{width:`${windC==null?0:Math.min(1,Math.abs(windC)/(unit==="MOA"?20:6))*100}%`,height:"100%",background:"linear-gradient(90deg,#8d978d,#f6f4e9)"}}/></div>
         </div>
