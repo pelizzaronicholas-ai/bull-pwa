@@ -1,6 +1,7 @@
 // Scarica una zona dentro l'app: legge dagli archivi PMTiles remoti (range request, senza scaricare il pianeta)
 // solo i tile che servono e li salva sul telefono. Basemap = Protomaps (OpenStreetMap), terreno = Mapterhorn.
 import { PMTiles, FetchSource } from "pmtiles"
+import { Capacitor, CapacitorHttp } from "@capacitor/core"
 import { lonLatToTile } from "./geo.js"
 import { putTiles, getZones, saveZones, deleteTiles, MAX_ZONES } from "./zones.js"
 
@@ -13,6 +14,25 @@ export function sources(){
     terrainUrl: o.terrainUrl || "https://download.mapterhorn.com/planet.pmtiles",
   }
 }
+
+// Nell'app nativa la WebView (origine capacitor://localhost) è bloccata dal CORS dei server dei tile:
+// le range request passano quindi dal layer HTTP nativo di Capacitor, che non ha CORS.
+const isNative = () => { try{ return Capacitor.isNativePlatform() }catch(e){ return false } }
+const b64ToBuf = b => { const s = atob(b), u = new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u.buffer }
+class NativeSource {
+  constructor(url){ this.url = url }
+  getKey(){ return this.url }
+  async getBytes(offset, length, signal){
+    if(signal&&signal.aborted) throw new DOMException("annullato","AbortError")
+    const r = await CapacitorHttp.request({ url:this.url, method:"GET", headers:{ Range:`bytes=${offset}-${offset+length-1}` }, responseType:"blob", readTimeout:60000, connectTimeout:30000 })
+    if(r.status!==206 && r.status!==200) throw new Error("HTTP "+r.status)
+    const buf = typeof r.data==="string" ? b64ToBuf(r.data) : r.data
+    if(r.status===200 && buf.byteLength>length) return { data: buf.slice(offset, offset+length) }   // server senza range: non accade con questi host
+    const h = r.headers||{}, g = k => h[k]||h[k.toLowerCase()]
+    return { data: buf, etag: g("ETag"), cacheControl: g("Cache-Control"), expires: g("Expires") }
+  }
+}
+const mkSource = url => isNative() ? new NativeSource(url) : new FetchSource(url)
 export const MAX_BASE_Z = 15, MAX_TERRAIN_Z = 14
 
 export function bboxOf(c, radiusKm){
@@ -34,10 +54,16 @@ export function estimateMB(c, radiusKm){
 }
 
 async function pickBasemap(urls, signal){
+  const errs = []
   for(const u of urls){
-    try{ const r = await fetch(u, { headers:{ Range:"bytes=0-0" }, signal }); if(r.ok || r.status===206) return u }catch(e){ if(signal&&signal.aborted) throw e }
+    try{
+      if(isNative()){ await new NativeSource(u).getBytes(0,1,signal); return u }
+      const r = await fetch(u, { headers:{ Range:"bytes=0-0" }, signal })
+      if(r.ok || r.status===206) return u
+      errs.push(u.split("/").pop()+": HTTP "+r.status)
+    }catch(e){ if(signal&&signal.aborted) throw e; errs.push(u.split("/").pop()+": "+(e&&e.message||e)) }
   }
-  throw new Error("Nessuna mappa Protomaps raggiungibile: controlla la connessione")
+  throw new Error("Nessuna mappa Protomaps raggiungibile ("+(errs[0]||"?")+" · "+errs.length+" prove)")
 }
 
 // il tile è coperto da una delle zone date?
@@ -78,9 +104,9 @@ export async function downloadZone({ center, radiusKm, name, onProgress, signal 
   const src = sources(), bb = bboxOf(center, radiusKm)
   onProgress&&onProgress({done:0,total:1,phase:"Cerco la mappa più recente…"})
   const baseUrl = await pickBasemap(src.basemapUrls(), signal)
-  const base = new PMTiles(new FetchSource(baseUrl)), bh = await base.getHeader(signal)
+  const base = new PMTiles(mkSource(baseUrl)), bh = await base.getHeader(signal)
   let terr = null, th = null
-  try{ terr = new PMTiles(new FetchSource(src.terrainUrl)); th = await terr.getHeader(signal) }catch(e){ if(signal&&signal.aborted) throw e; terr = null }
+  try{ terr = new PMTiles(mkSource(src.terrainUrl)); th = await terr.getHeader(signal) }catch(e){ if(signal&&signal.aborted) throw e; terr = null }
   const bz = Math.min(bh.maxZoom, MAX_BASE_Z), tz = th ? Math.min(th.maxZoom, MAX_TERRAIN_Z) : 0
   const jobs = []
   const plan = (kind, maxZ) => { for(let z=0; z<=maxZ; z++){ const r = tileRange(bb,z); for(let x=r.x0;x<=r.x1;x++) for(let y=r.y0;y<=r.y1;y++) jobs.push([kind,z,x,y]) } }
