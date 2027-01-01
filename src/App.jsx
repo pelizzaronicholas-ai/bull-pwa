@@ -1979,7 +1979,7 @@ export default function App(){
   const armSoonProps = (armPageOn && mainTab!=="stage" && mainTab!=="vento" && mainTab!=="mappa" && mainTab!=="squadra") ? { page:mainTab, goPage:armGo, t } : null
   const setup2Props = (!!Setup2&&ui2Setup) ? {
     t, fmtN:ui2Fmt, unit, setUnit, units, setUnits, keepAwake, setKeepAwake, bright, setBright,
-    temp:wx.temp, alt:wx.alt, visorOn, onVisor:toggleVisor, version:"3.0.0", armCap:FEATURES.arm, armMode, setArmMode, onEnv:()=>{setMainTab("home");setActivePanel("wind")} } : null
+    temp:wx.temp, alt:wx.alt, visorOn, onVisor:toggleVisor, version:"3.0.0", armCap:FEATURES.arm, armMode, setArmMode, calypsoOn:bleConnected, calypsoName:bleName, onCalypso:(bleConnected?disconnectCalypso:connectCalypso), visorBat, onEnv:()=>{setMainTab("home");setActivePanel("wind")} } : null
   return(
   <>
   <style>{`
