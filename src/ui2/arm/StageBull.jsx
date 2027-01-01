@@ -55,7 +55,6 @@ export function ArmBar({active, go, land}){
 
 // righe bersaglio: T1 150 m, selezionato evidenziato, pallini colpi
 function TargetRow({tg, on, land, onClick}){
-  const n = Math.max(1, Math.min(5, tg.shots||2))
   return (
     <button onClick={onClick} style={{flex:1,minHeight:0,display:"flex",alignItems:"center",gap:land?12:14,padding:land?"0 12px 0 8px":"0 14px 0 10px",cursor:"pointer",textAlign:"left",
       borderRadius:12,border:on?`1px solid #8f9328`:"1px solid transparent",
@@ -65,10 +64,9 @@ function TargetRow({tg, on, land, onClick}){
         border:on?`1.5px solid ${C.gold}`:"1.5px solid #3a4438",color:on?C.gold:C.label,background:on?"rgba(207,209,58,.1)":"rgba(255,255,255,.03)",font:`700 ${land?16:15}px ${FONT}`}}>{tg.label}</span>
       <span style={{font:`700 ${land?28:24}px ${FONT}`,letterSpacing:"-.01em",flex:1,whiteSpace:"nowrap",color:on?C.white:"#d9d9c8"}}>{tg.dist}<span style={{font:`600 ${land?17:15}px ${FONT}`,marginLeft:5,color:"#cfd8cf"}}>{tg.unit}</span></span>
       {on&&(
-        <span style={{display:"flex",alignItems:"center",gap:7}} aria-label={`${tg.shots||n} colpi`}>
-          {Array.from({length:n},(_,i)=> i===n-1
-            ? <span key={i} style={{width:13,height:13,borderRadius:"50%",border:`2px solid ${C.gold}`,boxShadow:`0 0 8px ${C.gold}`,background:"rgba(207,209,58,.25)"}}/>
-            : <span key={i} style={{width:6,height:6,borderRadius:"50%",background:C.gold}}/>)}
+        <span style={{display:"flex",alignItems:"center",gap:7}} aria-label={`${tg.shots||1} colpi`}>
+          {Array.from({length:Math.min(4,tg.shots||1)},(_,i)=><span key={i} style={{width:6,height:6,borderRadius:"50%",background:C.gold}}/>)}
+          <span style={{width:13,height:13,borderRadius:"50%",border:`2px solid ${C.gold}`,boxShadow:`0 0 8px ${C.gold}`,background:"rgba(207,209,58,.25)"}}/>
         </span>
       )}
     </button>
@@ -162,9 +160,9 @@ export default function StageBull({h}){
     <div onClick={()=>onOpen("profiles")} style={{...card,padding:"8px 10px",display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,cursor:"pointer",minWidth:0}}>
       <div style={{minWidth:0}}>
         <div style={{font:"800 18px "+FONT,color:C.gold,lineHeight:1.1}}>{caliber}</div>
-        <div style={{font:"500 11px "+FONT,color:"#b9c2b4",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{bulletLine}</div>
+        <div style={{font:"500 10px "+FONT,color:"#b9c2b4",lineHeight:1.25}}>{bulletLine}</div>
       </div>
-      <span style={{border:`1px solid ${C.goldBtn}`,borderRadius:8,padding:"2px 7px",font:"700 11px "+FONT,color:C.gold,whiteSpace:"nowrap",flexShrink:0}}>BC {bcModel} {fmtN(bcVal,3)}</span>
+      <span style={{border:`1px solid ${C.goldBtn}`,borderRadius:8,padding:"2px 6px",font:"700 10px "+FONT,color:C.gold,whiteSpace:"nowrap",flexShrink:0}}>BC {bcModel} {fmtN(bcVal,3)}</span>
     </div>
   )
   const profilePort = (
@@ -181,7 +179,7 @@ export default function StageBull({h}){
   return (
     <div {...sw} style={{position:"relative",height:"100%",minHeight:"100%",display:"flex",flexDirection:"column",fontFamily:FONT,color:C.white,background:bg}}>
       {land ? (
-        <div style={{flex:1,minHeight:0,display:"grid",gap:8,gridTemplateColumns:"1fr 1.3fr 1fr",padding:`${safeTop}6px) calc(env(safe-area-inset-right,0px) + 10px) 6px calc(env(safe-area-inset-left,0px) + 10px)`}}>
+        <div style={{flex:1,minHeight:0,display:"grid",gap:8,gridTemplateColumns:"1.15fr 1.2fr 1fr",padding:`${safeTop}6px) calc(env(safe-area-inset-right,0px) + 10px) 6px calc(env(safe-area-inset-left,0px) + 10px)`}}>
           <div style={{display:"flex",flexDirection:"column",gap:8,minHeight:0,minWidth:0}}>
             <div><Logo h={24}/></div>
             {stageCard}
