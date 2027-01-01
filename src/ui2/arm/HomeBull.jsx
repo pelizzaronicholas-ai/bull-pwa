@@ -112,7 +112,7 @@ export default function HomeBull({h}){
         <span style={{display:"inline-block",marginTop:6,border:`1px solid ${C.goldBtn}`,borderRadius:8,padding:"2px 8px",font:"700 11px "+FONT,color:C.gold,whiteSpace:"nowrap"}}>BC {bcModel} {fmtN(bcVal,3)}</span>
       </div>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,color:C.white,font:"600 13px "+FONT}}>
-        <span style={{display:"flex",alignItems:"center",gap:8,minWidth:0}}><IcRifle/><span style={{whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{rifleName||caliber}</span></span>
+        <span style={{display:"flex",alignItems:"center",gap:8,minWidth:0}}><IcRifle/><span style={{whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",color:rifleName?C.white:C.label}}>{rifleName||t("Fucile non impostato")}</span></span>
         <IcChevR/>
       </div>
     </div>
@@ -134,7 +134,10 @@ export default function HomeBull({h}){
         <div>
           <div style={lab}>{t("Deriva")}</div>
           <div style={{font:`800 ${big}px ${FONT}`,lineHeight:1,color:sand,letterSpacing:"-.01em"}}>{windC==null?"—":fmtN(Math.abs(windC),1)}</div>
-          <div style={{font:"800 18px "+FONT,color:sand}}>{uLbl}</div>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline"}}>
+            <span style={{font:"800 18px "+FONT,color:sand}}>{uLbl}</span>
+            {land&&<button onClick={()=>onOpen("wind")} aria-label={t("Vento")} style={{background:"none",border:"none",cursor:"pointer",padding:0,color:C.gold,font:"600 12px "+FONT,display:"flex",alignItems:"center",gap:4}}>{windC!=null&&windC<0?"↖":"↗"} {windC==null?"—":fmtN(Math.abs(windC),1)} <IcChevR/></button>}
+          </div>
           <div style={{height:4,borderRadius:2,background:"#1a221b",marginTop:8,overflow:"hidden"}}><div style={{width:`${windC==null?0:Math.min(1,Math.abs(windC)/(unit==="MOA"?20:6))*100}%`,height:"100%",background:"linear-gradient(90deg,#8d978d,#f6f4e9)"}}/></div>
         </div>
       </div>

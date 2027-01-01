@@ -297,7 +297,7 @@ function parseMultiStageText(txt){
 }
 
 const PROFILE_TEMPLATE = {
-  id:0, name:"", caliber:".22LR",
+  id:0, name:"", rifle:"", caliber:".22LR",
   // Bullet Data
   bulletName:"", bulletWeightGr:0, bulletDiaMm:0, bulletLengthMm:0,
   bcModel:"G1",             // "G1" | "G7"
@@ -1863,9 +1863,9 @@ export default function App(){
       stageLabel: stageActive&&currentStage?`T${tgtIdx+1}/${currentStage.targets.length}`:`${timerSecs}s`,
       tof: sol?fmtN(sol.tofMs/1000,3):"—", vel: sol?.velMs!=null?U.vel(sol.velMs,units):"—", velUnit:U.velL(units),
       ene: sol?U.en(sol.eneJ,units):"—", eneUnit:U.enL(units), distUnit:U.distL(units),
-      hasSession: FEATURES.session,
-      rifleName: activeProfile?.name||"",
-      bulletLine: activeProfile?.bulletName?`${activeProfile.name?activeProfile.name+" · ":""}${activeProfile.bulletName} ${fmtN(activeProfile.bulletWeightGr||0,0)} gr`:"",
+      hasSession: FEATURES.session&&!FEATURES.arm,
+      rifleName: activeProfile?.rifle||"",
+      bulletLine: activeProfile?.bulletName?`${activeProfile.rifle?activeProfile.rifle+" · ":""}${activeProfile.bulletName} ${fmtN(activeProfile.bulletWeightGr||0,0)} gr`:"",
       homeCard: FEATURES.arm ? (ammoGroup==="RIMFIRE"?[100,150,200,250,300]:[100,200,300,400,500]).map(d=>{
         const r=physSolve(d,ammoKey,scopeH,zeroM,wx,truingDF(activeProfile),bcModel,rifleOf(activeProfile))
         const cv=unit==="MOA"?1:1/3.4377
@@ -1896,7 +1896,7 @@ export default function App(){
     onDup:p=>{const c={...JSON.parse(JSON.stringify(p)),id:Date.now(),name:`${p.name||p.ammoKey} ${t("(copia)")}`}
       setProfiles(prev=>prev.length<10?[...prev,c]:prev);setEditingProfile(c);setActivePanel("profile_edit")},
     onDel:p=>{setProfiles(prev=>prev.filter(x=>x.id!==p.id));if(activeProfileId===p.id)setActiveProfileId(null)},
-    canNew:profiles.length<10, goTab:ui2Goto, hasSession:FEATURES.session } : null
+    canNew:profiles.length<10, goTab:ui2Goto, hasSession:FEATURES.session&&!FEATURES.arm } : null
   const [stageSelId, setStageSelId] = useState(null)
   const stage2Sel = currentStage || stages.find(x=>x.id===stageSelId) || stages[0]
   const stage2On = !!Stage2 && mainTab==="home" && activePanel==="stage"
@@ -3381,6 +3381,10 @@ export default function App(){
             <div style={LBL}>{t("NOME PROFILO")}</div>
             <input style={IN} type="text" placeholder={t("es. Bergara B14 .22LR")} value={ep.name} onChange={set("name")}/>
           </div>
+          <div style={{marginBottom:10}}>
+            <div style={LBL}>{t("FUCILE")}</div>
+            <input style={IN} type="text" placeholder={t("es. CZ 457")} value={ep.rifle??""} onChange={set("rifle")}/>
+          </div>
 
           {/* ── Bullet Data ── */}
           <div style={CARD}>
@@ -4185,7 +4189,7 @@ export default function App(){
         </button>
       ))}
     </nav>
-    {FEATURES.ui2&&!home2On&&!profili2Props&&!(mainTab==="session"&&sessMode==="capture"&&!activePanel)&&<TabBar2 active={activePanel?"home":mainTab} goTab={ui2Goto} hasSession={FEATURES.session} t={t}/>}
+    {FEATURES.ui2&&!home2On&&!profili2Props&&!(mainTab==="session"&&sessMode==="capture"&&!activePanel)&&<TabBar2 active={activePanel?"home":mainTab} goTab={ui2Goto} hasSession={FEATURES.session&&!FEATURES.arm} t={t}/>}
     </>}
     {FEATURES.ui2&&IS_NATIVE&&!(mainTab==="session"&&sessMode==="capture"&&!activePanel)&&<EdgeBubble active={!devOn} cant={phoneCant}/>}
     {FEATURES.ui2&&bright<1&&<div style={{position:"fixed",inset:0,background:"#000",opacity:1-bright,pointerEvents:"none",zIndex:9000}}/>}
