@@ -20,6 +20,7 @@ const Profili2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Profili.jsx")) : null
 const Stage2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Stage.jsx")) : null
 const StageBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/StageBull.jsx")) : null
 const VentoBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/VentoBull.jsx")) : null
+const MapBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/MapBull.jsx")) : null
 const ArmSoon = FEATURES.arm ? lazy(()=>import("./ui2/arm/ArmSoon.jsx")) : null
 const ARM_PAGES = ["stage","vento","mappa","squadra"]
 const Setup2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Setup.jsx")) : null
@@ -959,6 +960,15 @@ export default function App(){
   const [windManual, setWindManual] = useState(false) // solo modalità braccio: direzione impostata a mano sul quadrante
   const windManualRef = useRef(false); windManualRef.current = windManual
   const [bleName,      setBleName]      = useState("")
+  // MAPPA (modalità braccio): punti T1/T2/WP1/WP2 posizionati dall'utente + posizione GPS (attiva solo sulla pagina mappa)
+  const [armPts, setArmPts] = useState(()=>{ try{ return JSON.parse(localStorage.getItem("bull_map_pts_v1")||"{}") }catch(e){ return {} } })
+  useEffect(()=>{ try{ localStorage.setItem("bull_map_pts_v1", JSON.stringify(armPts)) }catch(e){} }, [armPts])
+  const [armGps, setArmGps] = useState(null)
+  useEffect(()=>{
+    if(!FEATURES.arm || mainTab!=="mappa" || typeof navigator==="undefined" || !navigator.geolocation) return
+    const id = navigator.geolocation.watchPosition(p=>setArmGps({lat:p.coords.latitude,lon:p.coords.longitude}), ()=>{}, { enableHighAccuracy:true, maximumAge:2000, timeout:15000 })
+    return ()=>navigator.geolocation.clearWatch(id)
+  }, [mainTab])
   const [bleError,     setBleError]     = useState("")
   const bleDevRef  = useRef(null)
   const [rawLog,     setRawLog]     = useState(null) // null = nessun dispositivo seriale collegato
@@ -1950,7 +1960,8 @@ export default function App(){
       onOpenWind:()=>{setMainTab("home");setActivePanel("wind")}, goPage:armGo,
     }
   })() : null
-  const armSoonProps = (armPageOn && mainTab!=="stage" && mainTab!=="vento") ? { page:mainTab, goPage:armGo, t } : null
+  const mapBullProps = (armPageOn && mainTab==="mappa") ? { t, goPage:armGo, gps:armGps, points:armPts, onPoints:setArmPts } : null
+  const armSoonProps = (armPageOn && mainTab!=="stage" && mainTab!=="vento" && mainTab!=="mappa") ? { page:mainTab, goPage:armGo, t } : null
   const setup2Props = (!!Setup2&&ui2Setup) ? {
     t, fmtN:ui2Fmt, unit, setUnit, units, setUnits, keepAwake, setKeepAwake, bright, setBright,
     temp:wx.temp, alt:wx.alt, visorOn, onVisor:toggleVisor, version:"3.0.0", onEnv:()=>{setMainTab("home");setActivePanel("wind")} } : null
@@ -2067,6 +2078,7 @@ export default function App(){
     {home2On&&<Suspense fallback={null}><Home2 h={home2Props}/></Suspense>}
     {stageBullProps&&<Suspense fallback={null}><StageBull h={stageBullProps}/></Suspense>}
     {ventoBullProps&&<Suspense fallback={null}><VentoBull h={ventoBullProps}/></Suspense>}
+    {mapBullProps&&<Suspense fallback={null}><MapBull h={mapBullProps}/></Suspense>}
     {armSoonProps&&<Suspense fallback={null}><ArmSoon h={armSoonProps}/></Suspense>}
     {profili2Props&&<Suspense fallback={null}><Profili2 h={profili2Props}/></Suspense>}
     {!home2On&&!profili2Props&&!armPageOn&&<>

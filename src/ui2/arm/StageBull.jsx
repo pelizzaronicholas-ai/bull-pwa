@@ -20,7 +20,14 @@ function IcStageStand(){
 }
 
 // Barra del gruppo STAGE: STAGE · VENTO · MAPPA · SQUADRA con i pallini di posizione
-export function ArmBar({active, go, land}){
+const icn = {fill:"none",stroke:"currentColor",strokeWidth:1.6,strokeLinecap:"round",strokeLinejoin:"round"}
+const BAR_ICON = {
+  stage:()=><IcStageStand/>,
+  vento:()=><svg width="26" height="22" viewBox="0 0 26 22" {...icn} aria-hidden="true"><path d="M2 8h13a3 3 0 1 0-3-3"/><path d="M2 13h18a3 3 0 1 1-3 3"/><path d="M2 18h9"/></svg>,
+  mappa:()=><svg width="26" height="22" viewBox="0 0 26 22" {...icn} aria-hidden="true"><path d="M2 5l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M8 3v14M14 5v14"/><circle cx="19" cy="9" r="2.2"/></svg>,
+  squadra:()=><svg width="26" height="22" viewBox="0 0 26 22" {...icn} aria-hidden="true"><circle cx="13" cy="7" r="3"/><circle cx="5.5" cy="9" r="2.3"/><circle cx="20.5" cy="9" r="2.3"/><path d="M7 19c0-3.5 2.7-6 6-6s6 2.5 6 6zM1.5 18c0-2.5 1.7-4.4 4-4.6M24.5 18c0-2.5-1.7-4.4-4-4.6"/></svg>,
+}
+export function ArmBar({active, go, land, icons}){
   const idx = Math.max(0, PAGES.findIndex(p=>p[0]===active))
   const dots = (
     <div style={{display:"flex",alignItems:"center",gap:land?6:5}} aria-hidden="true">
@@ -40,8 +47,9 @@ export function ArmBar({active, go, land}){
           return (
             <React.Fragment key={k}>
               {!land&&i===2&&<div style={{flexShrink:0,padding:"0 6px"}}>{dots}</div>}
-              <button onClick={()=>go(k)} style={{flex:1,background:"none",border:"none",cursor:"pointer",padding:land?"4px 2px 5px":"10px 2px 8px",position:"relative",
+              <button onClick={()=>go(k)} style={{flex:1,background:"none",border:"none",cursor:"pointer",padding:icons?(land?"3px 2px 4px":"7px 2px 6px"):(land?"4px 2px 5px":"10px 2px 8px"),position:"relative",display:icons?"flex":undefined,flexDirection:"column",alignItems:"center",gap:icons?2:undefined,
                 color:on?C.gold:C.tabOff,font:`600 ${land?13:12}px ${FONT}`,letterSpacing:land?".1em":".06em",filter:on?"drop-shadow(0 0 6px rgba(207,209,58,.45))":"none"}}>
+                {icons&&BAR_ICON[k]()}
                 {l}
                 {on&&<span style={{position:"absolute",left:"18%",right:"18%",bottom:land?1:3,height:2,borderRadius:1,background:C.gold,boxShadow:`0 0 8px ${C.gold}`}}/>}
               </button>
