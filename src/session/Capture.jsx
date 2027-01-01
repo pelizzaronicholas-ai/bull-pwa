@@ -98,7 +98,7 @@ export default function Capture({info,onClose}){
     }catch(e){
       cleanup()
       const n=e&&e.name
-      setMsg(n==="NotAllowedError"?"Permesso negato. Su iPhone: Impostazioni > VEGA > attiva Fotocamera, Microfono e Movimento, poi riprova."
+      setMsg(n==="NotAllowedError"?"Permesso negato. Su iPhone: Impostazioni > B.U.L.L. > attiva Fotocamera, Microfono e Movimento, poi riprova."
         :n==="NotFoundError"?"Fotocamera o microfono non trovati.":`Errore camera/microfono: ${e&&e.message||e}`)
     }
   }
@@ -175,7 +175,7 @@ export default function Capture({info,onClose}){
             <i style={{width:9,height:9,borderRadius:5,background:phase==="rec"?"#e5443a":"#8fa08f",display:"block"}}/><span style={{font:"700 14px Inter,sans-serif",color:phase==="rec"?"#e5443a":"#d9e3d0"}}>{phase==="rec"?"REC":"PRONTO"}</span>
           </div>
           <div style={{position:"absolute",left:14,top:30,font:"500 17px 'Share Tech Mono',monospace"}}>{clock(elapsed)}</div>
-          <div style={{position:"absolute",right:14,top:10,...GL,padding:"3px 10px",font:"600 12px Inter,sans-serif"}}>{(I.profile||"VEGA").slice(0,16)} · {I.dist} m</div>
+          <div style={{position:"absolute",right:14,top:10,...GL,padding:"3px 10px",font:"600 12px Inter,sans-serif"}}>{(I.profile||"B.U.L.L.").slice(0,16)} · {I.dist} m</div>
           <svg style={{position:"absolute",left:"50%",top:54,marginLeft:-45}} width="90" height="90" viewBox="0 0 90 90" fill="none" aria-hidden="true">
             <circle cx="45" cy="45" r="30" stroke="#9cce5c" strokeWidth="1.5" opacity=".9"/><line x1="45" y1="6" x2="45" y2="84" stroke="#9cce5c" strokeWidth="1.5"/><line x1="6" y1="45" x2="84" y2="45" stroke="#9cce5c" strokeWidth="1.5"/>
           </svg>

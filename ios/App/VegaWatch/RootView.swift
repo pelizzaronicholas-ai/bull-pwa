@@ -228,7 +228,7 @@ struct ControlsPage: View {
             CmdRow(icon: "mic.fill", title: "Voce") { model.send("voice") }
             HStack(spacing: 3) {
                 Circle().fill(model.reachable ? VT.lime : VT.grey).frame(width: 5, height: 5)
-                Text(model.reachable ? "VEGA • CONTROL" : "iPhone non raggiungibile").font(.system(size: 9)).foregroundColor(VT.label)
+                Text(model.reachable ? "B.U.L.L. • CONTROL" : "iPhone non raggiungibile").font(.system(size: 9)).foregroundColor(VT.label)
             }
         }
         .padding(.horizontal, 14).padding(.top, 2)

@@ -13,7 +13,7 @@ export default function ShareSection({ onConsent }){
     <div style={box}>
       <label style={{display:"flex",gap:10,alignItems:"center",minHeight:44}}>
         <input type="checkbox" checked={data.consent} onChange={e=>setData(onConsent(e.target.checked))} style={{width:22,height:22,flexShrink:0}}/>
-        <span><b>{t("Migliora VEGA")}</b>{t(": quando salvo, invia profilo arma e punti di truing, senza nome né posizione")}</span>
+        <span><b>{t("Migliora B.U.L.L.")}</b>{t(": quando salvo, invia profilo arma e punti di truing, senza nome né posizione")}</span>
       </label>
       {data.uid&&<div style={{marginTop:4,opacity:.5,fontSize:10,wordBreak:"break-all"}}>{t("Codice anonimo:")} {data.uid}</div>}
       <button type="button" style={link} onClick={()=>setShowPrivacy(v=>!v)}>PRIVACY</button>

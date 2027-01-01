@@ -50,7 +50,7 @@ export default function Setup({h}){
         <div style={{...card,marginBottom:10,overflow:"hidden"}}>
           <Row icon={I(<><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></>)} title={t("Condizioni ambientali")} sub={`${fmtN(temp,1)} °C • ${alt} m`} onClick={onEnv}/>
           <Row icon={I(<><path d="M12 3l9 5-9 13L3 8z"/></>)} title={t("Calibrazione sensore")} sub={visorOn?t("Visore collegato"):t("Sensore inclinazione: collega il Visore")} onClick={onVisor}/>
-          <Row icon={I(<><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>)} title={t("Aggiornamenti")} sub={`VEGA Ballistic v${version}`}/>
+          <Row icon={I(<><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>)} title={t("Aggiornamenti")} sub={`B.U.L.L. Ballistic v${version}`}/>
         </div>
         <div style={{font:"700 12px "+FONT,letterSpacing:".12em",color:C.label,textTransform:"uppercase",margin:"18px 2px 10px"}}>{t("Altre impostazioni")}</div>
       </div>

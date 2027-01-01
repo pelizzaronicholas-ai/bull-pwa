@@ -1,3 +1,4 @@
+import bullCompatto from "../brand/bull-logo-compatto.svg"
 import React from "react"
 const P = {fill:"none",stroke:"currentColor",strokeWidth:1.8,strokeLinecap:"round",strokeLinejoin:"round"}
 export const IcHome=()=><svg width="24" height="24" viewBox="0 0 24 24" {...P}><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>
@@ -12,13 +13,7 @@ export const IcClock=()=><svg width="22" height="22" viewBox="0 0 24 24" {...P}>
 export const IcChevR=()=><svg width="14" height="14" viewBox="0 0 24 24" {...P} strokeWidth="2.4"><path d="M9 5l7 7-7 7"/></svg>
 export const IcPlay=()=><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>
 export const IcStop=()=><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
-// Marchio VEGA ridisegnato dal mockup (da approvare): V stilizzata a due tratti oro + wordmark largo
+// Marchio B.U.L.L. (SVG ufficiale, logo compatto)
 export const Logo=({h=26})=>(
-  <div style={{display:"flex",alignItems:"center",gap:8}}>
-    <svg height={h} viewBox="0 0 34 30" aria-hidden="true">
-      <defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f1cf72"/><stop offset="1" stopColor="#b88f2a"/></linearGradient></defs>
-      <path d="M1 3h9l7 15 7-15h9L17 29z" fill="url(#lg)"/><path d="M12 3h5l-2.5 5.5z" fill="#070b08" opacity=".0"/>
-    </svg>
-    <span style={{font:"500 21px Inter",letterSpacing:".14em",color:"#f6f4e9"}}>VEGA</span>
-  </div>
+  <div style={{display:"flex",alignItems:"center"}}><img src={bullCompatto} alt="B.U.L.L." height={h} style={{height:h,width:"auto",display:"block"}}/></div>
 )

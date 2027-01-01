@@ -56,7 +56,7 @@ struct VLogo: View {
             }
             .fill(VT.lime)
             .frame(width: 22, height: 19)
-            Text("VEGA").font(.system(size: 13, weight: .medium)).tracking(2).foregroundColor(VT.white)
+            Text("B.U.L.L.").font(.system(size: 13, weight: .medium)).tracking(2).foregroundColor(VT.white)
         }
     }
 }

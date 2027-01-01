@@ -14,6 +14,7 @@ import "./ui2/fonts.css"
 import TabBar2 from "./ui2/TabBar.jsx"
 import EdgeBubble from "./ui2/EdgeBubble.jsx"
 import { startWatch, sendWatchState, startPhoneMotion } from "./native/watch.js"
+import bullLogoCompleto from "./brand/bull-logo-completo.svg"
 import { Head as Page2Head, Seg as Page2Seg, card as p2card, goldGlow as p2gold, lab as p2lab } from "./ui2/Page.jsx"
 const Profili2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Profili.jsx")) : null
 const Stage2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Stage.jsx")) : null
@@ -384,7 +385,7 @@ function DictationBox({onCommand}){
   const [text,setText]=useState("")
   const submit=e=>{
     e.preventDefault()
-    const cmd=text.trim().replace(/[.!?]+$/,"").replace(/^vega[\s,]*/i,"")
+    const cmd=text.trim().replace(/[.!?]+$/,"").replace(/^(?:vega|bull)[\s,]*/i,"")
     if(cmd)onCommand(cmd)
     setText("")
   }
@@ -600,7 +601,7 @@ function CalypsoRawLog({lines,onMark,onClear}){
 }
 
 // ═══════════════════════════════════════════════════════════════
-// APP PRINCIPALE — V.E.G.A v3.0.0
+// APP PRINCIPALE — B.U.L.L. v3.0.0
 // ═══════════════════════════════════════════════════════════════
 export default function App(){
   // Lingua dell'interfaccia e della voce: salvata nelle impostazioni, di default quella del telefono
@@ -734,7 +735,7 @@ export default function App(){
   const [activeProfileId, setActiveProfileId] = useState(()=>loadSettings().activeProfileId??null)
   const [editingProfile, setEditingProfile] = useState(null)
   useEffect(()=>saveProfiles(profiles),[profiles])
-  // Raccolta dati: con la spunta "Migliora VEGA" ogni salvataggio del profilo viene inviato
+  // Raccolta dati: con la spunta "Migliora B.U.L.L." ogni salvataggio del profilo viene inviato
   const sendShare = useCallback(()=>syncShare(window.localStorage, DATA_URL, window.fetch.bind(window)),[])
   useEffect(()=>{sendShare()},[sendShare])
 
@@ -851,7 +852,7 @@ export default function App(){
         const hhmm=new Date().toLocaleTimeString(speechLocale(),{hour:"2-digit",minute:"2-digit"})
         setMeteo({busy:false,msg:t("Aggiornato alle {0} · dati Open-Meteo", hhmm),err:false})
       }catch(e){fail(t("Meteo non scaricato: {0}", e.message))}
-    },err=>fail(err.code===1?IS_NATIVE?t("Posizione negata: Impostazioni iOS > VEGA"):t("Posizione negata: abilitala per Bluefy in Impostazioni iOS"):t("Posizione non trovata, riprova")),
+    },err=>fail(err.code===1?IS_NATIVE?t("Posizione negata: Impostazioni iOS > B.U.L.L."):t("Posizione negata: abilitala per Bluefy in Impostazioni iOS"):t("Posizione non trovata, riprova")),
     {timeout:10000,maximumAge:300000})
   },[])
 
@@ -946,7 +947,7 @@ export default function App(){
   const resetVoice = useCallback(()=>{
     // Tocco dell'utente = gesture fresca: il remount di SpeechRecognition qui ha molte più
     // probabilità di riuscire su iOS rispetto a un retry automatico da timer.
-    setVoiceHealth("ok"); setVoiceFeed(t("dire \"Vega + comando\"")); setVoiceKey(k=>k+1)
+    setVoiceHealth("ok"); setVoiceFeed(t("dire \"Bull + comando\"")); setVoiceKey(k=>k+1)
   },[])
 
   // ── BLE Calypso ──
@@ -987,7 +988,7 @@ export default function App(){
   const toggleVisor = useCallback(async()=>{
     if(visorRef.current){visorRef.current.disconnect();return}
     setVisorError("")
-    if(!navigator.bluetooth){setVisorError(t("Web Bluetooth non disponibile: su iPhone apri VEGA con Bluefy"));return}
+    if(!navigator.bluetooth){setVisorError(t("Web Bluetooth non disponibile: su iPhone apri B.U.L.L. con Bluefy"));return}
     try{
       visorRef.current=await connectVisor({
         onMessage:m=>{
@@ -1041,7 +1042,7 @@ export default function App(){
   const [voiceState,      setVoiceState]      = useState("idle")
   const [voiceTranscript, setVoiceTranscript] = useState("")
   const [wakePending,     setWakePending]      = useState(false)
-  const [voiceFeed,       setVoiceFeed]        = useState(()=>t('dire "Vega + comando"'))
+  const [voiceFeed,       setVoiceFeed]        = useState(()=>t('dire "Bull + comando"'))
   // "ok" = mic vivo (anche se in ascolto silenzioso) · "dead" = i riavvii automatici falliscono da
   // qualche secondo (tipico su iOS Safari, che a volte rifiuta rec.start() se non parte da un tocco).
   // Prima falliva in silenzio: nessun segnale a schermo, l'utente scopriva il problema solo parlando a vuoto.
@@ -1337,7 +1338,7 @@ export default function App(){
     else if(cmd==="timer"){ if(timerRunning) stopTimer(); else startTimer(timerSecs) }
     else if(cmd==="voice"){
       setWakePending(true); wakePendRef.current=true
-      setVoiceState("waiting"); setVoiceFeed(t("VEGA — dì il comando")); speak(t("Dimmi"))
+      setVoiceState("waiting"); setVoiceFeed(t("B.U.L.L. — dì il comando")); speak(t("Dimmi"))
       clearTimeout(wakeTimeoutRef.current)
       wakeTimeoutRef.current=setTimeout(()=>{setWakePending(false);wakePendRef.current=false;setVoiceState("idle");setVoiceFeed("Timeout")},8000)
     }
@@ -1434,7 +1435,7 @@ export default function App(){
 
   // ── BLE Calypso ──
   const connectCalypso = useCallback(async()=>{
-    if(!navigator.bluetooth){setBleError(t("Web Bluetooth non disponibile: su iPhone apri VEGA con Bluefy"));return}
+    if(!navigator.bluetooth){setBleError(t("Web Bluetooth non disponibile: su iPhone apri B.U.L.L. con Bluefy"));return}
     setBleError(""); setRawLog(null)
     let step="scelta" // fase in corso, per capire dove si ferma
     try{
@@ -1514,7 +1515,7 @@ export default function App(){
       if(namedStages.length>1){
         const garaObj={id:Date.now(),name:t("Gara — {0}", baseName),stages:namedStages,currentIdx:0}
         setGara(garaObj); garaRef.current=garaObj; setGaraActive(false)
-        speak(t("Gara importata: {0} stage. Dì \"Vega avvia gara\" per iniziare.", namedStages.length))
+        speak(t("Gara importata: {0} stage. Dì \"Bull avvia gara\" per iniziare.", namedStages.length))
       }else{
         speak(t("Stage importato: {0} bersagli", namedStages[0].targets.length))
       }
@@ -1550,7 +1551,7 @@ export default function App(){
       if(namedStages.length>1){
         const garaObj={id:Date.now(),name:t("Gara — {0}", fname),stages:namedStages,currentIdx:0}
         setGara(garaObj); garaRef.current=garaObj; setGaraActive(false)
-        speak(t("Gara da foto: {0} stage rilevati. Dì \"Vega avvia gara\" per iniziare.", namedStages.length))
+        speak(t("Gara da foto: {0} stage rilevati. Dì \"Bull avvia gara\" per iniziare.", namedStages.length))
       }else{
         speak(t("Stage da foto: {0} bersagli", namedStages[0].targets.length))
       }
@@ -1762,7 +1763,7 @@ export default function App(){
           run("CMD: "+rest, rest)
         }else if(rest===""){
           setWakePending(true);wakePendRef.current=true
-          setVoiceState("waiting");setVoiceFeed(t("VEGA — dì il comando"))
+          setVoiceState("waiting");setVoiceFeed(t("B.U.L.L. — dì il comando"))
           speak(t("Dimmi"))
           wakeTimeoutRef.current=setTimeout(()=>{setWakePending(false);wakePendRef.current=false;setVoiceState("idle");setVoiceFeed("Timeout")},8000)
         }else if(q||Date.now()<timerAskRef.current&&parseDuration(text)){
@@ -2007,18 +2008,7 @@ export default function App(){
       <div style={{width:"100%",height:10,background:"repeating-linear-gradient(-45deg,#f0b429 0 10px,#12150d 10px 20px)"}}/>
       <div className="scan"/>
       <div style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",position:"relative",zIndex:1}}>
-        <svg width="220" height="220" viewBox="0 0 512 512" fill="none" role="img" aria-label="VEGA">
-          <path d="M40 112V40H112M400 40H472V112M472 400V472H400M112 472H40V400" stroke="#8d9a5b" strokeWidth="8"/>
-          <path d="M256 52L460 256L256 460L52 256Z" stroke={GRN} strokeWidth="10"/>
-          <path d="M256 112L400 256L256 400L112 256Z" stroke="#4a5535" strokeWidth="4" strokeDasharray="6 10"/>
-          <path d="M256 16V104M256 408V496M16 256H104M408 256H496" stroke="#dccfa6" strokeWidth="8"/>
-          <path d="M256 168L274 238L344 256L274 274L256 344L238 274L168 256L238 238Z" fill="#f0b429"/>
-          <circle cx="256" cy="256" r="9" fill="#12150d"/>
-        </svg>
-        <div className="orb" style={{fontSize:44,letterSpacing:".22em",color:"#dccfa6",marginTop:28,paddingLeft:"0.22em"}}>V·E·G·A</div>
-        <div style={{fontFamily:"'Barlow Condensed',sans-serif",fontWeight:600,fontSize:13,letterSpacing:".22em",color:"#9aa07a",marginTop:10,textAlign:"center",lineHeight:1.4}}>
-          VELOCITY · ENVIRONMENT<br/>GUIDANCE · ASSISTANCE
-        </div>
+        <img src={bullLogoCompleto} alt="B.U.L.L." style={{width:"min(300px,78vw)",height:"auto"}}/>
         <div style={{fontFamily:"'Share Tech Mono',monospace",fontSize:11,color:"#9aa07a",marginTop:26}}>SHOOTING LABS // MK.IV</div>
       </div>
     </div>
@@ -2039,7 +2029,7 @@ export default function App(){
           onClick={()=>setActivePanel(null)}>‹ {mainTab==="profiles"?t("PROFILI"):"HOME"}</button>
       ):(
         <div style={{display:"flex",alignItems:"center",gap:8}}>
-          <div className="orb glow-t" style={{fontSize:14,letterSpacing:".3em",fontWeight:900,color:T.grn}}>V·E·G·A</div>
+          <div className="glow-t" style={{fontFamily:"'Saira Stencil One',sans-serif",fontSize:15,letterSpacing:".18em",color:T.grn}}>B.U.L.L.</div>
           {stageActive&&(
             <span style={{fontSize:10,color:AMB,fontFamily:"'Saira Stencil One',sans-serif",animation:"bleBlip 1.2s infinite"}}>● STAGE</span>
           )}
@@ -2371,7 +2361,7 @@ export default function App(){
                         {gara.stages[gara.currentIdx]?.name?.slice(0,20)}
                       </div>
                       {!stageActive&&<div style={{fontSize:10,color:"rgba(185,160,212,.4)",marginTop:4}}>
-                        "Vega next"
+                        "Bull next"
                       </div>}
                     </>
                   ):(
@@ -2701,7 +2691,7 @@ export default function App(){
                   </div>
                   <div style={{flex:1,minWidth:0}}>
                     <div style={{fontWeight:700,fontSize:15}}>Apple Watch</div>
-                    <div style={{fontSize:12,color:watchLink.reachable?"#9cce5c":"#8fa08f",marginTop:2}}><i style={{display:"inline-block",width:8,height:8,borderRadius:4,marginRight:6,background:watchLink.reachable?"#9cce5c":"#6b756b"}}/>{watchLink.reachable?(watchFresh!=null?t("Collegato · fonte cant"):t("Collegato")):watchLink.paired===false?t("Nessun Watch abbinato"):watchLink.installed===false?t("App VEGA non installata sul Watch"):watchLink.paired?t("Non raggiungibile: apri VEGA sul Watch"):t("Non collegato")}</div>
+                    <div style={{fontSize:12,color:watchLink.reachable?"#9cce5c":"#8fa08f",marginTop:2}}><i style={{display:"inline-block",width:8,height:8,borderRadius:4,marginRight:6,background:watchLink.reachable?"#9cce5c":"#6b756b"}}/>{watchLink.reachable?(watchFresh!=null?t("Collegato · fonte cant"):t("Collegato")):watchLink.paired===false?t("Nessun Watch abbinato"):watchLink.installed===false?t("App B.U.L.L. non installata sul Watch"):watchLink.paired?t("Non raggiungibile: apri VEGA sul Watch"):t("Non collegato")}</div>
                   </div>
                 </div>
               </div>
@@ -2846,7 +2836,7 @@ export default function App(){
                   }}>{t("RICOSTRUISCI")}</button>
               </div>
               <div style={{fontSize:10,color:"rgba(185,160,212,.4)",marginTop:8,lineHeight:1.7}}>
-                {t("Voce: \"Vega avvia gara\" · \"Vega next\" · \"Vega stato gara\" · \"Vega annulla gara\"")}
+                {t("Voce: \"Bull avvia gara\" · \"Bull next\" · \"Bull stato gara\" · \"Bull annulla gara\"")}
               </div>
             </div>
           )}
@@ -4094,7 +4084,7 @@ export default function App(){
                 <input type="range" style={{width:"100%",accentColor:SB}} min={0.7} max={1.4} step={.05}
                   value={ttsRate} onChange={e=>setTtsRate(+e.target.value)}/>
               </div>
-              <button onClick={()=>speak(t("Vega pronta. Alza 1 virgola 8 MOA, vento 0 virgola 4 a destra."),true)}
+              <button onClick={()=>speak(t("Bull pronto. Alza 1 virgola 8 MOA, vento 0 virgola 4 a destra."),true)}
                 style={{padding:"11px",borderRadius:10,border:`1px solid ${SB}`,background:"transparent",
                   color:SB,fontFamily:"'Share Tech Mono',monospace",fontSize:13,cursor:"pointer",minHeight:44}}>
                 {t("▶ TEST VOCE")}
@@ -4127,15 +4117,15 @@ export default function App(){
           <div style={SC}>
             <div style={SH}>{t("COMANDI VOCALI")}</div>
             <div style={{fontSize:11,color:SG,fontFamily:"'Share Tech Mono',monospace",marginBottom:10}}>
-              {t("Parole brevi da sole; il resto con \"Vega\" davanti")}
+              {t("Parole brevi da sole; il resto con \"Bull\" davanti")}
             </div>
             <div style={{display:"flex",flexDirection:"column",gap:0}}>
               {[[t("timer [secondi]"),t("imposta il tempo")],[t("via"),t("fa partire il timer / lo stage")],
                 [t("vai"),t("colpo successivo")],[t("alzo"),t("legge alzo e deriva")],
                 [t("[distanza]"),t("per esempio \"150\"")],[t("stop"),t("ferma il timer")],
                 ["stage [N]",t("carica lo stage")],[t("ripeti"),t("ripete il bersaglio")],
-                [t("Vega, vento 3 da sinistra"),t("vento")],[t("Vega, temperatura / quota / zero"),t("dati di tiro")],
-                [t("Vega, millirad / MOA"),t("cambia unità")]].map(([c,d])=>(
+                [t("Bull, vento 3 da sinistra"),t("vento")],[t("Bull, temperatura / quota / zero"),t("dati di tiro")],
+                [t("Bull, millirad / MOA"),t("cambia unità")]].map(([c,d])=>(
                 <div key={c} style={{display:"flex",justifyContent:"space-between",padding:"10px 0",
                   borderBottom:`1px solid ${SF}`}}>
                   <span style={{color:SB,fontFamily:"'Share Tech Mono',monospace",fontSize:12,fontWeight:700}}>{c}</span>
@@ -4148,7 +4138,7 @@ export default function App(){
           {/* Info app */}
           <div style={{textAlign:"center",padding:"16px 0",color:SG,fontSize:10,
             fontFamily:"'Share Tech Mono',monospace"}}>
-            V·E·G·A v3.0.0 · Shooting Labs · Ballistics Engine G7/G1
+            B.U.L.L. v3.0.0 · Shooting Labs · Ballistics Engine G7/G1
           </div>
         </div>
         )
@@ -4159,7 +4149,7 @@ export default function App(){
     <div className="ui2-chrome" style={{padding:"2px 12px",background:T.statusBg,
       borderTop:`1px solid ${T.navBorder}`,display:"flex",
       justifyContent:"space-between",alignItems:"center",flexShrink:0,fontSize:10}}>
-      <span style={{color:T.textDim}}>V·E·G·A v3.0.0</span>
+      <span style={{color:T.textDim}}>B.U.L.L. v3.0.0</span>
       <span className="orb" style={{color:dk?GRN:"#007AFF"}}>
         {ammoKey.split(" ").slice(0,2).join(" ")} · {dist}m → {sol?`${signU(sol.dropMoa)} ${unitLbl}`:"—"}
       </span>

@@ -19,6 +19,8 @@ test('gli altri valori non diventano distanza', () => {
 test('wake word con comando di seguito', () => {
   assert.equal(afterWake('Vega, distanza 200'),'distanza 200')
   assert.equal(afterWake('vega'),'')
+  assert.equal(afterWake('Bull, distanza 200'),'distanza 200')
+  assert.equal(afterWake('bull'),'')
   assert.equal(afterWake('distanza 200'),null)
 })
 
