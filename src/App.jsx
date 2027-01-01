@@ -3560,8 +3560,8 @@ export default function App(){
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:10}}>
               <div>
                 <div style={LBL}>{t("CARABINA")}</div>
-                <GearSelect label={t("Carabina")} style={IN} options={RIFLES} value={ep.rifleName}
-                  onChange={v=>setEditingProfile(p=>({...p,rifleName:v}))}/>
+                <GearSelect label={t("Carabina")} style={IN} options={RIFLES} value={ep.rifleName||ep.rifle||""}
+                  onChange={v=>setEditingProfile(p=>({...p,rifleName:v,rifle:p.rifle||v}))}/>
               </div>
               <div>
                 <div style={LBL}>{t("CANNA (POLLICI)")}</div>
