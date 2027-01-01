@@ -74,7 +74,7 @@ export default function VentoBull({h}){
         <span style={{...lab,color:"#6f7d6f"}}>{t("Vento")}</span>
       </div>
       <div style={{marginTop:land?0:2}}><span style={{font:`800 ${land?46:50}px ${FONT}`,lineHeight:1.05,color:C.gold}}>{fmtN(wind,1)}</span><span style={{font:"700 18px "+FONT,color:C.gold,marginLeft:6}}>{windLabelUnit}</span></div>
-      <div style={{font:"600 14px "+FONT,color:"#cfd8cf"}}>{windWord(windAngle,t).replace("Da ","da ").replace("Di ","di ")} <span style={{color:C.gold}}>→</span></div>
+      <div style={{font:"600 14px "+FONT,color:"#cfd8cf"}}>{windWord(windAngle,t).replace(/^Da (\w)/i,(m,c)=>"da "+c.toUpperCase()).replace(/^Di (\w)/i,(m,c)=>"di "+c.toUpperCase())} <span style={{color:C.gold}}>→</span></div>
     </div>
   )
   const row = (l,v)=>(
