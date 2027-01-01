@@ -30,6 +30,13 @@
 	<string>B.U.L.L. usa il Bluetooth per collegare l'anemometro e il visore.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>B.U.L.L. usa la fotocamera per registrare le sessioni di tiro.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>B.U.L.L. usa la rete locale per collegarsi ai telefoni della squadra vicini, senza internet.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_vega-squad._tcp</string>
+		<string>_vega-squad._udp</string>
+	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>B.U.L.L. usa la posizione per quota e meteo del calcolo balistico.</string>
 	<key>NSMicrophoneUsageDescription</key>

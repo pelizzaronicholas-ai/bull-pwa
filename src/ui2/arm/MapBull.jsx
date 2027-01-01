@@ -96,7 +96,7 @@ function Title({ coord, land }){
 }
 
 export default function MapBull({ h }){
-  const { goPage, gps, points, onPoints, t } = h
+  const { goPage, gps, points, onPoints, t, mates } = h
   const land = useLandscape()
   const sw = useSwipe(()=>goPage("squadra"), ()=>goPage("vento"))
   const [zone, setZone] = useState(null)   // null = in caricamento, {} = nessuna zona
@@ -167,7 +167,7 @@ export default function MapBull({ h }){
 
   const mapPanel = (
     <div style={{...card,position:"relative",overflow:"hidden",flex:1,minHeight:0,padding:0}} data-noswipe>
-      {zone && <Suspense fallback={null}><MapView mode={real?"real":"demo"} zone={zone} pts={pts} terrain={terrain} land={land} center={real?zc:null} onReady={setMapObj} onScale={setScale} onLongPress={(ll,xy)=>setMenu({ll,xy})}/></Suspense>}
+      {zone && <Suspense fallback={null}><MapView mode={real?"real":"demo"} zone={zone} pts={pts} mates={mates||[]} terrain={terrain} land={land} center={real?zc:null} onReady={setMapObj} onScale={setScale} onLongPress={(ll,xy)=>setMenu({ll,xy})}/></Suspense>}
       <div onClick={needTap?enable:undefined} style={{position:"absolute",top:land?-16:10,right:land?14:10,pointerEvents:needTap?"auto":"none"}}><Compass size={land?52:62} heading={hd}/>{needTap&&<div style={{textAlign:"center",font:`700 9px ${FONT}`,color:C.gold,marginTop:2,textShadow:"0 0 4px #000"}}>TOCCA</div>}</div>
       {sc&&<div style={{position:"absolute",left:12,bottom:9,pointerEvents:"none",color:"#d9d7bf",font:`600 10px ${FONT}`,textShadow:"0 0 4px #000"}}>
         <div style={{position:"relative",width:sc.px,height:12,borderLeft:"1.5px solid #d9d7bf",borderBottom:"1.5px solid #d9d7bf",borderRight:"1.5px solid #d9d7bf",boxSizing:"content-box",marginBottom:2}}><span style={{position:"absolute",left:"50%",bottom:0,height:5,borderLeft:"1.5px solid #d9d7bf"}}/></div>

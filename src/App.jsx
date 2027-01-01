@@ -20,6 +20,7 @@ const Profili2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Profili.jsx")) : null
 const Stage2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Stage.jsx")) : null
 const StageBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/StageBull.jsx")) : null
 const VentoBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/VentoBull.jsx")) : null
+import useSquad from "./ui2/arm/useSquad.js"
 import ArmBoundary from "./ui2/arm/ArmBoundary.jsx"
 const MapBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/MapBull.jsx")) : null
 const SquadBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/SquadBull.jsx")) : null
@@ -991,12 +992,15 @@ export default function App(){
   const [homeDists, setHomeDistsS] = useState(()=>{ try{ return JSON.parse(localStorage.getItem("bull_home_card_v1")||"{}") }catch(e){ return {} } })
   const setHomeDists = (grp,arr)=>setHomeDistsS(o=>{ const n={...o}; if(arr) n[grp]=arr; else delete n[grp]; try{ localStorage.setItem("bull_home_card_v1", JSON.stringify(n)) }catch(e){}; return n })
   const [armGps, setArmGps] = useState(null)
+  const [squadShare, setSquadShare] = useState(()=>{ try{ return localStorage.getItem("bull_squad_share")==="1" }catch(e){ return false } })
+  useEffect(()=>{ try{ localStorage.setItem("bull_squad_share", squadShare?"1":"0") }catch(e){} }, [squadShare])
+  const squad = useSquad({ on:ARM, gps:armGps, share:squadShare })
   useEffect(()=>{
-    if(!ARM || mainTab!=="mappa" || typeof navigator==="undefined" || typeof navigator.geolocation?.watchPosition!=="function") return
+    if(!ARM || !(mainTab==="mappa"||mainTab==="squadra"||squadShare) || typeof navigator==="undefined" || typeof navigator.geolocation?.watchPosition!=="function") return
     let id
     try{ id = navigator.geolocation.watchPosition(p=>setArmGps({lat:p.coords.latitude,lon:p.coords.longitude}), ()=>{}, { enableHighAccuracy:true, maximumAge:2000, timeout:15000 }) }catch(e){ return }
     return ()=>{ try{ navigator.geolocation.clearWatch?.(id) }catch(e){} }
-  }, [mainTab])
+  }, [mainTab, squadShare])
   const [bleError,     setBleError]     = useState("")
   const bleDevRef  = useRef(null)
   const [rawLog,     setRawLog]     = useState(null) // null = nessun dispositivo seriale collegato
@@ -2009,8 +2013,8 @@ export default function App(){
       onOpenWind:()=>{setMainTab("home");setActivePanel("wind")}, goPage:armGo,
     }
   })() : null
-  const mapBullProps = (armPageOn && mainTab==="mappa") ? { t, goPage:armGo, gps:armGps, points:armPts, onPoints:setArmPts } : null
-  const squadBullProps = (armPageOn && mainTab==="squadra") ? { t, goPage:armGo } : null
+  const mapBullProps = (armPageOn && mainTab==="mappa") ? { t, goPage:armGo, gps:armGps, points:armPts, onPoints:setArmPts, mates:squad.members.filter(m=>m.pos).map(m=>({name:m.name,lat:m.pos.lat,lon:m.pos.lon})) } : null
+  const squadBullProps = (armPageOn && mainTab==="squadra") ? { t, goPage:armGo, squad, gps:armGps, share:squadShare, onShare:setSquadShare } : null
   const armSoonProps = (armPageOn && mainTab!=="stage" && mainTab!=="vento" && mainTab!=="mappa" && mainTab!=="squadra") ? { page:mainTab, goPage:armGo, t } : null
   const setup2Props = (!!Setup2&&ui2Setup) ? {
     t, fmtN:ui2Fmt, unit, setUnit, units, setUnits, keepAwake, setKeepAwake, bright, setBright,

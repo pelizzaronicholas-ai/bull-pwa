@@ -42,23 +42,30 @@ function Radar({ members }){
   )
 }
 
-function Row({ m, land }){
+const bt = (on)=>({font:`700 11px ${FONT}`,letterSpacing:".06em",textTransform:"uppercase",color:on?"#0a0f0a":C.gold,background:on?C.gold:"transparent",border:`1px solid ${C.gold}`,borderRadius:7,padding:"6px 10px",cursor:"pointer",flexShrink:0})
+function Row({ m, land, onRemove, extra }){
+  const st = m.link==="connected" ? (m.dist!=null ? null : "connesso") : m.link==="connecting" ? "collegamento…" : "non vicino"
   return (
-    <div style={{flex:1,minHeight:0,display:"flex",alignItems:"center",gap:12,padding:"0 12px 0 10px",borderRadius:11,border:"1px solid rgba(207,209,58,.14)",background:"linear-gradient(180deg,rgba(18,26,18,.9),rgba(10,15,10,.95))"}}>
-      <span style={{width:land?34:36,height:land?34:36,borderRadius:"50%",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",border:`1.6px solid ${C.gold}`,color:C.gold,font:`700 ${land?16:17}px ${FONT}`,boxShadow:"0 0 8px rgba(207,209,58,.25)"}}>{m.name[0]}</span>
-      <span style={{flex:1,minWidth:0,whiteSpace:"nowrap",font:`700 ${land?22:23}px ${FONT}`,color:sand,letterSpacing:"-.01em"}}>{m.name}<span style={{color:"#8f9a80",fontWeight:500}}> · </span><span style={{font:`500 ${land?20:21}px ${FONT}`,color:"#d9d9c8"}}>{fmtD(m.dist)}</span><span style={{color:"#8f9a80",fontWeight:500}}> · </span><span style={{color:C.gold}}>{cardinal(m.bearing)}</span></span>
-      <span style={{color:"#8f9a80",display:"flex"}}><IcChevR/></span>
+    <div style={{flex:"0 0 auto",minHeight:land?46:50,display:"flex",alignItems:"center",gap:10,padding:"0 10px",borderRadius:11,border:"1px solid rgba(207,209,58,.14)",background:"linear-gradient(180deg,rgba(18,26,18,.9),rgba(10,15,10,.95))"}}>
+      <span style={{width:land?32:34,height:land?32:34,borderRadius:"50%",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",border:`1.6px solid ${m.link==="connected"?C.gold:"#4a5545"}`,color:m.link==="connected"?C.gold:"#7c8a74",font:`700 ${land?15:16}px ${FONT}`}}>{(m.name[0]||"?").toUpperCase()}</span>
+      <span style={{flex:1,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",font:`700 ${land?19:20}px ${FONT}`,color:sand}}>{m.name}
+        {m.dist!=null
+          ? <><span style={{color:"#8f9a80",fontWeight:500}}> · </span><span style={{font:`500 ${land?17:18}px ${FONT}`,color:"#d9d9c8"}}>{fmtD(m.dist)}</span><span style={{color:"#8f9a80",fontWeight:500}}> · </span><span style={{color:C.gold}}>{cardinal(m.bearing)}</span></>
+          : st&&<span style={{font:`500 12px ${FONT}`,color:"#8f9a80"}}> · {st}</span>}</span>
+      {extra}
+      {onRemove&&<button onClick={onRemove} aria-label="Rimuovi" style={{...bt(false),color:"#8f9a80",borderColor:"#3a4438",padding:"6px 9px"}}>×</button>}
     </div>
   )
 }
 
 export default function SquadBull({ h }){
-  const { goPage, t } = h
+  const { goPage, t, squad, share, onShare } = h
   const land = useLandscape()
   const sw = useSwipe(null, ()=>goPage("mappa"))
-  const [share, setShare] = useState(()=>{ try{ return localStorage.getItem("bull_squad_share")==="1" }catch(e){ return false } })
-  useEffect(()=>{ try{ localStorage.setItem("bull_squad_share", share?"1":"0") }catch(e){} }, [share])
-  const members = DEMO_MEMBERS
+  const [draft, setDraft] = useState(squad.name||"")
+  const demo = !squad.available
+  const members = demo ? DEMO_MEMBERS.map(m=>({...m,link:"connected"})) : squad.members
+  const radarMembers = members.filter(m=>m.dist!=null)
 
   const title = (
     <div style={{textAlign:land?"center":"right"}}>
@@ -68,14 +75,36 @@ export default function SquadBull({ h }){
       </div>
     </div>
   )
+  const nameBox = (
+    <div style={{display:"flex",gap:8,alignItems:"center",flexShrink:0}}>
+      <input value={draft} onChange={e=>setDraft(e.target.value.slice(0,24))} placeholder={t("Il tuo nome (es. MAX)")} aria-label={t("Il tuo nome")} disabled={demo}
+        style={{flex:1,minWidth:0,height:38,borderRadius:9,border:"1px solid #3a4a3a",background:"#0a1208",color:C.white,font:`700 16px ${FONT}`,padding:"0 10px",outline:"none"}}/>
+      <button onClick={()=>squad.setName(draft)} disabled={demo||!draft.trim()||draft.trim()===squad.name} style={{...bt(true),height:38,opacity:(demo||!draft.trim()||draft.trim()===squad.name)?.4:1}}>{squad.name?t("Cambia"):t("Attiva")}</button>
+    </div>
+  )
   const list = (
     <div style={{display:"flex",flexDirection:"column",gap:land?6:8,flex:1,minHeight:0}}>
-      <div style={{flex:1,minHeight:0,display:"flex",flexDirection:"column",gap:land?6:8}}>{members.map(m=><Row key={m.name} m={m} land={land}/>)}</div>
-      <div style={{display:"flex",justifyContent:"flex-end",alignItems:"center",gap:6,font:`600 10px ${FONT}`,letterSpacing:".08em",color:"#aab5a4",textTransform:"uppercase"}}>{members.length} {t("membri")}<span style={{width:6,height:6,borderRadius:"50%",background:C.gold,boxShadow:`0 0 6px ${C.gold}`}}/></div>
-      <div style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",borderRadius:11,border:"1px solid rgba(207,209,58,.14)",background:"rgba(12,18,12,.9)"}}>
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke={C.gold} strokeWidth="1.6" aria-hidden="true"><circle cx="10" cy="10" r="8.2"/><path d="M6 10.4l2.8 2.8L14 7.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
-        <span style={{font:`600 14px ${FONT}`,letterSpacing:".06em",color:C.gold,flex:1}}>SYNC OK <span style={{font:`500 10px ${FONT}`,color:"#8f9a80",letterSpacing:".08em"}}>· DEMO</span></span>
-        <button onClick={()=>setShare(s=>!s)} aria-pressed={share} style={{font:`600 10px ${FONT}`,letterSpacing:".06em",textTransform:"uppercase",color:share?"#0a0f0a":C.gold,background:share?C.gold:"transparent",border:`1px solid ${C.gold}`,borderRadius:7,padding:"5px 9px",cursor:"pointer",whiteSpace:"nowrap"}}>{share?t("Posizione condivisa"):t("Condividi posizione")}</button>
+      {nameBox}
+      <div data-noswipe="1" style={{flex:1,minHeight:0,overflowY:"auto",display:"flex",flexDirection:"column",gap:land?6:8}}>
+        {demo&&<div style={{font:`500 12px ${FONT}`,color:"#8f9a80"}}>{t("DEMO: il collegamento tra telefoni funziona solo nell'app iPhone.")}</div>}
+        {!demo&&!squad.name&&<div style={{font:`500 12px ${FONT}`,color:"#8f9a80"}}>{t("Scegli un nome per farti trovare dai telefoni vicini.")}</div>}
+        {squad.invites.map(n=>(
+          <div key={n} style={{flex:"0 0 auto",minHeight:50,display:"flex",alignItems:"center",gap:8,padding:"0 10px",borderRadius:11,border:`1px solid ${C.gold}`,background:"rgba(207,209,58,.08)"}}>
+            <span style={{flex:1,minWidth:0,font:`700 17px ${FONT}`,color:sand,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{n}<span style={{font:`500 12px ${FONT}`,color:"#aab5a4"}}> {t("vuole aggiungerti")}</span></span>
+            <button onClick={()=>squad.accept(n)} style={bt(true)}>{t("Accetta")}</button>
+            <button onClick={()=>squad.reject(n)} style={bt(false)}>{t("Rifiuta")}</button>
+          </div>))}
+        {members.map(m=><Row key={m.name} m={m} land={land} onRemove={demo?null:()=>squad.remove(m.name)}/>)}
+        {!demo&&squad.peers.map(n=>(
+          <div key={n} style={{flex:"0 0 auto",minHeight:46,display:"flex",alignItems:"center",gap:8,padding:"0 10px",borderRadius:11,border:"1px dashed #3a4a3a"}}>
+            <span style={{flex:1,minWidth:0,font:`600 17px ${FONT}`,color:"#d9d9c8",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{n}<span style={{font:`500 12px ${FONT}`,color:"#8f9a80"}}> · {t("vicino")}</span></span>
+            <button onClick={()=>squad.addPeer(n)} style={bt(false)}>{t("Aggiungi")}</button>
+          </div>))}
+      </div>
+      <div style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",borderRadius:11,border:"1px solid rgba(207,209,58,.14)",background:"rgba(12,18,12,.9)",flexShrink:0}}>
+        <span style={{width:8,height:8,borderRadius:"50%",background:members.some(m=>m.link==="connected")?C.gold:"#4a5545",flexShrink:0}}/>
+        <span style={{font:`600 13px ${FONT}`,letterSpacing:".06em",color:C.gold,flex:1}}>{members.filter(m=>m.link==="connected").length}/{members.length} {t("membri")}{demo&&<span style={{font:`500 10px ${FONT}`,color:"#8f9a80"}}> · DEMO</span>}</span>
+        <button onClick={()=>onShare(!share)} aria-pressed={share} style={bt(share)}>{share?t("Posizione condivisa"):t("Condividi posizione")}</button>
       </div>
     </div>
   )
@@ -85,12 +114,12 @@ export default function SquadBull({ h }){
       <div style={{flex:1,minHeight:0,display:"flex",flexDirection:"column",gap:land?4:8,padding:`calc(env(safe-area-inset-top,0px) + ${land?8:12}px) calc(env(safe-area-inset-right,0px) + ${land?14:14}px) 6px calc(env(safe-area-inset-left,0px) + ${land?14:14}px)`}}>
         {land ? (
           <div style={{flex:1,minHeight:0,display:"grid",gridTemplateColumns:"1fr 1.1fr",gap:16}}>
-            <div style={{display:"flex",flexDirection:"column",minHeight:0,gap:4}}><div style={{flexShrink:0}}><Logo h={26}/></div><div style={{flex:1,minHeight:0}}><Radar members={members}/></div></div>
+            <div style={{display:"flex",flexDirection:"column",minHeight:0,gap:4}}><div style={{flexShrink:0}}><Logo h={26}/></div><div style={{flex:1,minHeight:0}}><Radar members={radarMembers}/></div></div>
             <div style={{display:"flex",flexDirection:"column",minHeight:0,gap:8}}>{title}{list}</div>
           </div>
         ) : (<>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0}}><Logo h={26}/>{title}</div>
-          <div style={{flex:"1.25 1 0",minHeight:0}}><Radar members={members}/></div>
+          <div style={{flex:"1.25 1 0",minHeight:0}}><Radar members={radarMembers}/></div>
           <div style={{flex:"1 1 0",minHeight:0,display:"flex",flexDirection:"column"}}>{list}</div>
         </>)}
       </div>

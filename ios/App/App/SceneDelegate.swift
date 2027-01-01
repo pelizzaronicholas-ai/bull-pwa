@@ -26,11 +26,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 // ───────────────────────── Collegamento Apple Watch ─────────────────────────
 import WatchConnectivity
 import CoreMotion
+import MultipeerConnectivity
 
 // View controller che registra il plugin locale VegaWatch (nessun file extra nel progetto Xcode)
 class VegaViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(VegaWatchPlugin())
+        bridge?.registerPluginInstance(VegaSquadPlugin())
     }
 }
 
@@ -102,4 +104,125 @@ public class VegaWatchPlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         if let cmd = message["cmd"] as? String { notifyListeners("command", data: ["cmd": cmd]) }
         if let c = message["cant"] as? Double { notifyListeners("cant", data: ["c": c]) }
     }
+}
+
+
+// ───────────────────────── Squadra (Multipeer, senza internet) ──────────────────────
+// I telefoni vicini si trovano per NOME. Chi invita e' gia' "aggiunto" dal suo lato; l'altro deve accettare.
+// I nomi in `trusted` (membri gia' aggiunti da entrambi) si riconnettono da soli.
+@objc(VegaSquadPlugin)
+public class VegaSquadPlugin: CAPPlugin, CAPBridgedPlugin, MCSessionDelegate, MCNearbyServiceAdvertiserDelegate, MCNearbyServiceBrowserDelegate {
+    public let identifier = "VegaSquadPlugin"
+    public let jsName = "VegaSquad"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "invite", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "respond", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setTrusted", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "send", returnType: CAPPluginReturnPromise),
+    ]
+
+    private let serviceType = "vega-squad"
+    private var myPeer: MCPeerID?
+    private var session: MCSession?
+    private var advertiser: MCNearbyServiceAdvertiser?
+    private var browser: MCNearbyServiceBrowser?
+    private var found: [String: MCPeerID] = [:]
+    private var pending: [String: (Bool, MCSession?) -> Void] = [:]
+    private var trusted = Set<String>()
+
+    private func emit(_ name: String, _ data: [String: Any]) {
+        DispatchQueue.main.async { [weak self] in self?.notifyListeners(name, data: data) }
+    }
+
+    private func teardown() {
+        advertiser?.stopAdvertisingPeer(); browser?.stopBrowsingForPeers(); session?.disconnect()
+        advertiser = nil; browser = nil; session = nil; myPeer = nil
+        found.removeAll(); pending.removeAll()
+    }
+
+    @objc func start(_ call: CAPPluginCall) {
+        let name = (call.getString("name") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { call.reject("nome mancante"); return }
+        teardown()
+        trusted = Set((call.getArray("trusted") as? [String]) ?? [])
+        let me = MCPeerID(displayName: String(name.prefix(40)))
+        myPeer = me
+        let s = MCSession(peer: me, securityIdentity: nil, encryptionPreference: .required)
+        s.delegate = self
+        session = s
+        let adv = MCNearbyServiceAdvertiser(peer: me, discoveryInfo: nil, serviceType: serviceType)
+        adv.delegate = self; adv.startAdvertisingPeer(); advertiser = adv
+        let br = MCNearbyServiceBrowser(peer: me, serviceType: serviceType)
+        br.delegate = self; br.startBrowsingForPeers(); browser = br
+        call.resolve(["ok": true])
+    }
+
+    @objc func stop(_ call: CAPPluginCall) { teardown(); call.resolve() }
+
+    @objc func setTrusted(_ call: CAPPluginCall) {
+        trusted = Set((call.getArray("names") as? [String]) ?? [])
+        call.resolve()
+    }
+
+    @objc func invite(_ call: CAPPluginCall) {
+        guard let name = call.getString("name"), let peer = found[name], let br = browser, let s = session else { call.resolve(); return }
+        br.invitePeer(peer, to: s, withContext: nil, timeout: 30)
+        call.resolve()
+    }
+
+    @objc func respond(_ call: CAPPluginCall) {
+        guard let name = call.getString("name") else { call.resolve(); return }
+        let ok = call.getBool("accept") ?? false
+        if let h = pending.removeValue(forKey: name) { h(ok, ok ? session : nil) }
+        call.resolve()
+    }
+
+    // json: stringa JSON gia' pronta, inviata a tutti i membri connessi
+    @objc func send(_ call: CAPPluginCall) {
+        guard let s = session, !s.connectedPeers.isEmpty, let str = call.getString("json"), let d = str.data(using: .utf8) else { call.resolve(); return }
+        try? s.send(d, toPeers: s.connectedPeers, with: .reliable)
+        call.resolve()
+    }
+
+    // Browser
+    public func browser(_ browser: MCNearbyServiceBrowser, foundPeer peerID: MCPeerID, withDiscoveryInfo info: [String: String]?) {
+        let n = peerID.displayName
+        found[n] = peerID
+        emit("peerFound", ["name": n])
+        // riconnessione automatica dei membri: invita solo il nome "minore" per evitare inviti incrociati
+        if trusted.contains(n), let me = myPeer, me.displayName < n, let s = session, !s.connectedPeers.contains(peerID) {
+            browser.invitePeer(peerID, to: s, withContext: nil, timeout: 30)
+        }
+    }
+    public func browser(_ browser: MCNearbyServiceBrowser, lostPeer peerID: MCPeerID) {
+        found.removeValue(forKey: peerID.displayName)
+        emit("peerLost", ["name": peerID.displayName])
+    }
+
+    // Advertiser
+    public func advertiser(_ advertiser: MCNearbyServiceAdvertiser, didReceiveInvitationFromPeer peerID: MCPeerID, withContext context: Data?, invitationHandler: @escaping (Bool, MCSession?) -> Void) {
+        let n = peerID.displayName
+        if trusted.contains(n) { invitationHandler(true, session); return }
+        pending[n] = invitationHandler
+        emit("invite", ["name": n])
+    }
+
+    // Session
+    public func session(_ session: MCSession, peer peerID: MCPeerID, didChange state: MCSessionState) {
+        let st: String
+        switch state {
+        case .connected: st = "connected"
+        case .connecting: st = "connecting"
+        default: st = "notConnected"
+        }
+        emit("state", ["name": peerID.displayName, "state": st])
+    }
+    public func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID) {
+        if let str = String(data: data, encoding: .utf8) { emit("data", ["from": peerID.displayName, "json": str]) }
+    }
+    public func session(_ session: MCSession, didReceive stream: InputStream, withName streamName: String, fromPeer peerID: MCPeerID) {}
+    public func session(_ session: MCSession, didStartReceivingResourceWithName resourceName: String, fromPeer peerID: MCPeerID, with progress: Progress) {}
+    public func session(_ session: MCSession, didFinishReceivingResourceWithName resourceName: String, fromPeer peerID: MCPeerID, at localURL: URL?, withError error: Error?) {}
 }

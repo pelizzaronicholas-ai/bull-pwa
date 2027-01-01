@@ -17,12 +17,13 @@ function mk(kind, label){
   if(kind==="you") el.innerHTML = `<div style="position:absolute;left:-20px;top:-20px;width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(207,209,58,.55);box-shadow:0 0 18px rgba(207,209,58,.7), inset 0 0 12px rgba(207,209,58,.5)"></div><div style="position:absolute;left:-11px;top:-11px;width:22px;height:22px;border-radius:50%;border:1.5px solid ${LIME};background:radial-gradient(circle,#e9f07a 0 30%,rgba(207,209,58,.5) 32% 100%)"></div>${lab("YOU",24,"rgba(207,209,58,.5)")}`
   if(kind==="wp") el.innerHTML = `<svg width="18" height="16" viewBox="0 0 18 16" style="position:absolute;left:-9px;top:-14px;filter:drop-shadow(0 0 5px ${LIME})"><path d="M9 1 17 15H1z" fill="rgba(207,209,58,.35)" stroke="${LIME}" stroke-width="1.8" stroke-linejoin="round"/></svg>${lab(label,-4,"rgba(207,209,58,.45)").replace("top:-11px","top:-34px")}`
   if(kind==="t") el.innerHTML = `<svg width="20" height="24" viewBox="0 0 20 24" style="position:absolute;left:-3px;top:-22px;filter:drop-shadow(0 0 5px ${RED})"><path d="M3 2v20" stroke="#ffb8a6" stroke-width="2" stroke-linecap="round"/><path d="M3 2h13l-3.5 4.5L16 11H3z" fill="${RED}" stroke="#ff8a6c" stroke-width="1"/></svg><div style="position:absolute;left:-2px;top:-2px;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 6px ${RED}"></div>${lab(label,18,"rgba(255,120,90,.5)").replace("top:-11px","top:-26px")}`
+  if(kind==="mate") el.innerHTML = `<div style="position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#5ec8ff;border:2px solid #fff;box-shadow:0 0 10px #5ec8ff"></div>${lab(label,12,"rgba(94,200,255,.55)").replace("top:-11px","top:-11px")}`
   if(kind==="dist") el.innerHTML = `<div style="position:absolute;left:-28px;top:-8px;width:56px;text-align:center;color:#c9c6a4;font:600 11px Inter,Arial,sans-serif;text-shadow:0 0 4px #000,0 0 4px #000">${label}</div>`
   return el
 }
 const fmtDist = m => m>=1000 ? (m/1000).toFixed(2).replace(".",",")+" km" : Math.round(m)+" m"
 
-export default function MapView({ mode, zone, pts, terrain, land, center, onLongPress, onScale, onReady }){
+export default function MapView({ mode, zone, pts, mates, terrain, land, center, onLongPress, onScale, onReady }){
   const box = useRef(null), map = useRef(null), marks = useRef([]), last = useRef({})
   const cb = useRef({}); cb.current = { onLongPress, onScale }
 
@@ -76,6 +77,7 @@ export default function MapView({ mode, zone, pts, terrain, land, center, onLong
       add("dist", fmtDist(haversine(a,b)), { lat:(a.lat+b.lat)/2, lon:(a.lon+b.lon)/2 }, { offset:[0,-13] }) }
     for(let n=5;n>=1;n--){ add("t","T"+n,pts["t"+n]); add("wp","WP"+n,pts["wp"+n]) }
     add("you","YOU",pts.you)
+    ;(mates||[]).forEach(q=>add("mate",q.name,q))
     const key = JSON.stringify([pts.you&&1,ORD.map(k=>pts[k]),land])
     if(last.current.key !== key){
       last.current.key = key
@@ -86,7 +88,7 @@ export default function MapView({ mode, zone, pts, terrain, land, center, onLong
       }
     }
   }
-  useEffect(sync, [JSON.stringify(pts), land])
+  useEffect(sync, [JSON.stringify(pts), JSON.stringify(mates||[]), land])
   useEffect(()=>{ const m = map.current; if(m) setTimeout(()=>m.resize(), 50) }, [land])
 
   // curve di livello dal terreno reale (debounce)
