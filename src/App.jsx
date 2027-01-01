@@ -29,6 +29,7 @@ const Home2Classic = FEATURES.ui2 ? lazy(()=>import("./ui2/Home.jsx")) : null
 const Home2Arm = FEATURES.ui2 && FEATURES.arm ? lazy(()=>import("./ui2/arm/HomeBull.jsx")) : null
 const SessionTab = FEATURES.session ? lazy(()=>import("./session/SessionTab.jsx")) : null
 import { OTHER, RIFLES, BARRELS_IN, OPTICS } from "./gear.js"
+import toroUrl from "./brand/bull-toro.svg"
 import { t, detectLang, setLang, getLang, speechLocale } from "./i18n.js"
 
 // ═══════════════════════════════════════════════════════════════
@@ -2101,6 +2102,7 @@ export default function App(){
   <div className={`vg-root${FEATURES.ui2?" ui2t":""}${(!activePanel||activePanel==="stage"||activePanel==="wind")?" ui2on":""}${mainTab==="session"&&sessMode==="capture"&&!activePanel?" ui2cap":""}`} style={FEATURES.ui2&&bright<1?{"--ui2-dim":1-bright}:undefined}>
     {home2On&&<Suspense fallback={null}><Home2 h={home2Props}/></Suspense>}
     {stageBullProps&&<Suspense fallback={null}><StageBull h={stageBullProps}/></Suspense>}
+    {ARM&&(armPageOn||home2On)&&<div aria-hidden="true" style={{position:"fixed",inset:0,zIndex:50,pointerEvents:"none",opacity:.1,background:`url(${toroUrl}) center/min(80vw,calc(66vh*1.077)) auto no-repeat`}}/>}
     {ventoBullProps&&<Suspense fallback={null}><VentoBull h={ventoBullProps}/></Suspense>}
     {mapBullProps&&<Suspense fallback={null}><MapBull h={mapBullProps}/></Suspense>}
     {squadBullProps&&<Suspense fallback={null}><SquadBull h={squadBullProps}/></Suspense>}
