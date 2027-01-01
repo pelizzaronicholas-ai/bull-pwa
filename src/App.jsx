@@ -25,7 +25,8 @@ const SquadBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/SquadBull.jsx")) : n
 const ArmSoon = FEATURES.arm ? lazy(()=>import("./ui2/arm/ArmSoon.jsx")) : null
 const ARM_PAGES = ["stage","vento","mappa","squadra"]
 const Setup2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Setup.jsx")) : null
-const Home2 = FEATURES.ui2 ? lazy(()=>import(FEATURES.arm ? "./ui2/arm/HomeBull.jsx" : "./ui2/Home.jsx")) : null
+const Home2Classic = FEATURES.ui2 ? lazy(()=>import("./ui2/Home.jsx")) : null
+const Home2Arm = FEATURES.ui2 && FEATURES.arm ? lazy(()=>import("./ui2/arm/HomeBull.jsx")) : null
 const SessionTab = FEATURES.session ? lazy(()=>import("./session/SessionTab.jsx")) : null
 import { OTHER, RIFLES, BARRELS_IN, OPTICS } from "./gear.js"
 import { t, detectLang, setLang, getLang, speechLocale } from "./i18n.js"
@@ -650,6 +651,18 @@ export default function App(){
   // activePanel: null | "solver" | "wind" | "stage" | "timer" | "profile_edit"
   const [mainTab, setMainTab] = useState("home")
   const [activePanel, setActivePanel] = useState(null)
+  // Modalità braccio: scelta dell'utente (Setup). Nelle build senza ARM non esiste. Con ?arm=1 parte accesa (prove).
+  const [armMode, setArmModeS] = useState(()=>{ if(!FEATURES.arm) return false; try{ const v = localStorage.getItem("bull_arm_on"); if(v!==null) return v==="1" }catch(e){} return new URLSearchParams(location.search).get("arm")==="1" })
+  const ARM = FEATURES.arm && armMode
+  const Home2 = FEATURES.ui2 ? (ARM ? Home2Arm : Home2Classic) : null
+  const setArmMode = v=>{ setArmModeS(v); try{ localStorage.setItem("bull_arm_on", v?"1":"0") }catch(e){}; if(!v) setMainTab(m=>ARM_PAGES.includes(m)?"home":m) }
+  // Orientamento: in modalità braccio lo schermo resta in orizzontale (plugin nativo; assente sul web = nessun blocco)
+  useEffect(()=>{
+    if(!FEATURES.arm || !IS_NATIVE) return
+    let dead = false
+    import("@capacitor/screen-orientation").then(m=>{ if(dead) return; return ARM ? m.ScreenOrientation.lock({orientation:"landscape"}) : m.ScreenOrientation.unlock() }).catch(()=>{})
+    return ()=>{ dead = true }
+  },[ARM])
   const activePanelRef = useRef(null); activePanelRef.current = activePanel
 
   const goHome = useCallback(()=>{setMainTab("home");setActivePanel(null)},[])
@@ -966,7 +979,7 @@ export default function App(){
   useEffect(()=>{ try{ localStorage.setItem("bull_map_pts_v1", JSON.stringify(armPts)) }catch(e){} }, [armPts])
   const [armGps, setArmGps] = useState(null)
   useEffect(()=>{
-    if(!FEATURES.arm || mainTab!=="mappa" || typeof navigator==="undefined" || !navigator.geolocation) return
+    if(!ARM || mainTab!=="mappa" || typeof navigator==="undefined" || !navigator.geolocation) return
     const id = navigator.geolocation.watchPosition(p=>setArmGps({lat:p.coords.latitude,lon:p.coords.longitude}), ()=>{}, { enableHighAccuracy:true, maximumAge:2000, timeout:15000 })
     return ()=>navigator.geolocation.clearWatch(id)
   }, [mainTab])
@@ -1880,10 +1893,10 @@ export default function App(){
       stageLabel: stageActive&&currentStage?`T${tgtIdx+1}/${currentStage.targets.length}`:`${timerSecs}s`,
       tof: sol?fmtN(sol.tofMs/1000,3):"—", vel: sol?.velMs!=null?U.vel(sol.velMs,units):"—", velUnit:U.velL(units),
       ene: sol?U.en(sol.eneJ,units):"—", eneUnit:U.enL(units), distUnit:U.distL(units),
-      hasSession: FEATURES.session&&!FEATURES.arm,
+      hasSession: FEATURES.session&&!ARM,
       rifleName: activeProfile?.rifle||"",
       bulletLine: activeProfile?.bulletName?`${activeProfile.rifle?activeProfile.rifle+" · ":""}${activeProfile.bulletName} ${fmtN(activeProfile.bulletWeightGr||0,0)} gr`:"",
-      homeCard: FEATURES.arm ? (ammoGroup==="RIMFIRE"?[100,150,200,250,300]:[100,200,300,400,500]).map(d=>{
+      homeCard: ARM ? (ammoGroup==="RIMFIRE"?[100,150,200,250,300]:[100,200,300,400,500]).map(d=>{
         const r=physSolve(d,ammoKey,scopeH,zeroM,wx,truingDF(activeProfile),bcModel,rifleOf(activeProfile))
         const cv=unit==="MOA"?1:1/3.4377
         return {dist:U.dist(d,units), val:r?fmtN(Math.abs(r.dropMoa*cv),2):"—", on:Math.abs(d-dist)<0.5}
@@ -1913,7 +1926,7 @@ export default function App(){
     onDup:p=>{const c={...JSON.parse(JSON.stringify(p)),id:Date.now(),name:`${p.name||p.ammoKey} ${t("(copia)")}`}
       setProfiles(prev=>prev.length<10?[...prev,c]:prev);setEditingProfile(c);setActivePanel("profile_edit")},
     onDel:p=>{setProfiles(prev=>prev.filter(x=>x.id!==p.id));if(activeProfileId===p.id)setActiveProfileId(null)},
-    canNew:profiles.length<10, goTab:ui2Goto, hasSession:FEATURES.session&&!FEATURES.arm } : null
+    canNew:profiles.length<10, goTab:ui2Goto, hasSession:FEATURES.session&&!ARM } : null
   const [stageSelId, setStageSelId] = useState(null)
   const stage2Sel = currentStage || stages.find(x=>x.id===stageSelId) || stages[0]
   const stage2On = !!Stage2 && mainTab==="home" && activePanel==="stage"
@@ -1929,7 +1942,7 @@ export default function App(){
   } : null
   // ── Modalità braccio: gruppo pagine STAGE · VENTO · MAPPA · SQUADRA (solo build ARM) ──
   const [armSel, setArmSel] = useState(0)
-  const armPageOn = FEATURES.arm && ARM_PAGES.includes(mainTab) && !activePanel
+  const armPageOn = ARM && ARM_PAGES.includes(mainTab) && !activePanel
   const armGo = pg=>{ setMainTab(pg==="home"?"home":pg); setActivePanel(null) }
   const stageBullProps = (armPageOn && mainTab==="stage") ? (()=>{
     const fmtN=(v,d=2)=>{const s=(+v).toFixed(d);return ui2Lang==="en"?s:s.replace(".",",")}
@@ -1966,7 +1979,7 @@ export default function App(){
   const armSoonProps = (armPageOn && mainTab!=="stage" && mainTab!=="vento" && mainTab!=="mappa" && mainTab!=="squadra") ? { page:mainTab, goPage:armGo, t } : null
   const setup2Props = (!!Setup2&&ui2Setup) ? {
     t, fmtN:ui2Fmt, unit, setUnit, units, setUnits, keepAwake, setKeepAwake, bright, setBright,
-    temp:wx.temp, alt:wx.alt, visorOn, onVisor:toggleVisor, version:"3.0.0", onEnv:()=>{setMainTab("home");setActivePanel("wind")} } : null
+    temp:wx.temp, alt:wx.alt, visorOn, onVisor:toggleVisor, version:"3.0.0", armCap:FEATURES.arm, armMode, setArmMode, onEnv:()=>{setMainTab("home");setActivePanel("wind")} } : null
   return(
   <>
   <style>{`
@@ -1974,7 +1987,7 @@ export default function App(){
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     html,body{background:${T.bg};height:100%;overflow:hidden;-webkit-text-size-adjust:100%}
     .vg-root{height:100vh;height:100dvh;background:${T.bg};color:${T.text};font-family:'Share Tech Mono',monospace;display:flex;flex-direction:column;overflow:hidden;max-width:480px;margin:0 auto;box-shadow:0 0 0 1px rgba(${LIMEA},.08)}
-    ${FEATURES.arm?"@media (orientation:landscape){.vg-root{max-width:none}.armnav-land nav button{flex-direction:row!important;gap:8px!important;padding:5px 2px!important;justify-content:center}}":""}
+    ${ARM?"@media (orientation:landscape){.vg-root{max-width:none}.armnav-land nav button{flex-direction:row!important;gap:8px!important;padding:5px 2px!important;justify-content:center}}":""}
     @media(min-width:481px){body{background:#0a0a0a}}
     .orb{font-family:'Saira Stencil One',sans-serif}
     .lbl{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:11px;letter-spacing:.18em;color:${T.lbl};text-transform:uppercase;margin-bottom:2px}
@@ -4248,7 +4261,7 @@ export default function App(){
         </button>
       ))}
     </nav>
-    {FEATURES.ui2&&!home2On&&!profili2Props&&!(mainTab==="session"&&sessMode==="capture"&&!activePanel)&&<TabBar2 active={activePanel?"home":mainTab} goTab={ui2Goto} hasSession={FEATURES.session&&!FEATURES.arm} t={t}/>}
+    {FEATURES.ui2&&!home2On&&!profili2Props&&!(mainTab==="session"&&sessMode==="capture"&&!activePanel)&&<TabBar2 active={activePanel?"home":mainTab} goTab={ui2Goto} hasSession={FEATURES.session&&!ARM} t={t}/>}
     </>}
     {FEATURES.ui2&&IS_NATIVE&&!(mainTab==="session"&&sessMode==="capture"&&!activePanel)&&<EdgeBubble active={!devOn} cant={phoneCant}/>}
     {FEATURES.ui2&&bright<1&&<div style={{position:"fixed",inset:0,background:"#000",opacity:1-bright,pointerEvents:"none",zIndex:9000}}/>}

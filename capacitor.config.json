@@ -9,6 +9,7 @@
       "@capacitor-community/bluetooth-le",
       "@capacitor/geolocation",
       "@capacitor/preferences",
+      "@capacitor/screen-orientation",
       "@capgo/capacitor-speech-recognition"
     ]
   }

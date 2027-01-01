@@ -17,7 +17,7 @@ const I=(d)=><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke=
 
 // Parte alta della pagina Setup (come nel mockup). Le altre sezioni dell'app restano sotto, nello stesso tema.
 export default function Setup({h}){
-  const { t, fmtN, unit, setUnit, units, setUnits, keepAwake, setKeepAwake, bright, setBright, temp, alt, visorOn, onVisor, version, onEnv } = h
+  const { t, fmtN, unit, setUnit, units, setUnits, keepAwake, setKeepAwake, bright, setBright, temp, alt, visorOn, onVisor, version, onEnv, armCap, armMode, setArmMode } = h
   return (
     <div style={{fontFamily:FONT,color:C.white,margin:"0 -12px"}}>
       <div style={{padding:"0 16px"}}>
@@ -42,6 +42,11 @@ export default function Setup({h}){
             <div style={{font:"500 13px "+FONT,color:C.label,marginTop:3}}>{t("Mantiene il display attivo durante la sessione")}</div></div>
           <Toggle on={keepAwake} onChange={setKeepAwake}/>
         </div>
+        {armCap&&<div style={{...card,padding:"14px",marginBottom:10,display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
+          <div><div style={{font:"700 13px "+FONT,letterSpacing:".06em",textTransform:"uppercase"}}>{t("Modalità braccio")}</div>
+            <div style={{font:"500 13px "+FONT,color:C.label,marginTop:3}}>{t("Schermo in orizzontale con STAGE, VENTO, MAPPA, SQUADRA")}</div></div>
+          <Toggle on={!!armMode} onChange={setArmMode}/>
+        </div>}
         <div style={{...card,padding:"12px 14px",marginBottom:10,display:"flex",alignItems:"center",gap:14}}>
           <span style={{color:C.gold}}>{I(<><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></>)}</span>
           <span style={{font:"700 13px "+FONT,letterSpacing:".06em",textTransform:"uppercase"}}>{t("Luminosità")}</span>
