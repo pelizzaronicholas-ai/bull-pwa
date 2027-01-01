@@ -21,6 +21,7 @@ const Stage2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Stage.jsx")) : null
 const StageBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/StageBull.jsx")) : null
 const VentoBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/VentoBull.jsx")) : null
 import useSquad from "./ui2/arm/useSquad.js"
+import { watchExtras } from "./native/watchState.js"
 import ArmBoundary from "./ui2/arm/ArmBoundary.jsx"
 const MapBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/MapBull.jsx")) : null
 const SquadBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/SquadBull.jsx")) : null
@@ -1382,7 +1383,8 @@ export default function App(){
   // ── Collegamento Watch: comandi in ingresso, cant dal Watch, stato in uscita (1 Hz) ──
   const watchCmdRef = useRef(null)
   watchCmdRef.current = (cmd)=>{
-    if(cmd==="nextTarget"){ advanceTargetRef.current?.() }
+    if(cmd.startsWith("dist:")){ const d=+cmd.slice(5); if(isFinite(d)&&d>=10&&d<=2000) setDist(d) }
+    else if(cmd==="nextTarget"){ advanceTargetRef.current?.() }
     else if(cmd==="timer"){ if(timerRunning) stopTimer(); else startTimer(timerSecs) }
     else if(cmd==="voice"){
       setWakePending(true); wakePendRef.current=true
@@ -1402,6 +1404,7 @@ export default function App(){
   },[])
   const watchStateRef = useRef(null)
   watchStateRef.current = ()=>{
+    const myStagesW=stages.filter(x=>x.id>5)
     const k=unit==="MOA"?1:1/3.4377
     return {
       timerSecs: timerLeft??timerSecs, timerRunning, distM: Math.round(U.dist(dist,units)), distUnit: units==="imp"?"yd":"m",
@@ -1409,6 +1412,14 @@ export default function App(){
       windSpeed: +(units==="imp"?wx.wind*2.237:wx.wind).toFixed(1), windUnit: units==="imp"?"mph":"m/s",
       stageLabel: stageActive&&currentStage?`${currentStage.name.split("—")[0].trim().toUpperCase()}`:null,
       live: !!(visorOn||bleConnected), cantDeg: visorFresh,
+      ...(ARM?watchExtras({
+        cardDists: homeDists[ammoGroup==="RIMFIRE"?"RIMFIRE":"CF"]||(ammoGroup==="RIMFIRE"?[100,150,200,250,300]:[100,200,300,400,500]),
+        solve: solveNow, k, dist,
+        stage: currentStage||null, tgtIdx, stageIdx: currentStage?myStagesW.findIndex(x=>x.id===currentStage.id)+1:0, stageCount: myStagesW.length,
+        wind: {spd: units==="imp"?wx.wind*2.237:wx.wind, from: wx.windAngle}, corr: sol?+(sol.windMoa*k).toFixed(2):null,
+        gps: armGps, pts: armPts,
+        mates: squad.members.map(m=>({name:m.name,dist:m.dist,bearing:m.bearing})), share: squadShare,
+      }):{}),
     }
   }
   useEffect(()=>{

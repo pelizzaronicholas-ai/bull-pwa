@@ -12,6 +12,7 @@ enum VT {
     static let label = Color(red: 0.561, green: 0.627, blue: 0.561)
     static let grey = Color(red: 0.420, green: 0.459, blue: 0.420)
     static let border = Color(red: 0.114, green: 0.173, blue: 0.125)
+    static let cyan = Color(red: 0.498, green: 0.847, blue: 0.910)
     static let gold = Color(red: 0.914, green: 0.749, blue: 0.337)
 }
 

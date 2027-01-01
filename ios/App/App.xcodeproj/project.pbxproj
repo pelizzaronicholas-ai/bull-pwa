@@ -470,6 +470,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = B.U.L.L.;
 				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "La bussola del Watch serve a orientare la mappa.";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.nicholaspelizzaro.vega;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -500,6 +501,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = B.U.L.L.;
 				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "La bussola del Watch serve a orientare la mappa.";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.nicholaspelizzaro.vega;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

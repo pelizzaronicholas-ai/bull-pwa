@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import WatchConnectivity
 import CoreMotion
+import CoreLocation
 
 // Stato mostrato sul Watch. Tutti i campi sono opzionali: nessun dato inventato, senza sorgente si mostra "—" / "n.d."
 struct WState: Codable {
@@ -20,13 +21,29 @@ struct WState: Codable {
     var stab: Double? = nil
     var shots: [Double]? = nil         // tempi colpo (s)
     var best: Double? = nil
+    // 7 pagine (mockup approvato 01/01/2027): tutto già calcolato dall'iPhone
+    var card: [WRow]? = nil            // range card personalizzata
+    var stg: WStg? = nil               // stage corrente (finestra di 4 bersagli)
+    var wnd: WWind? = nil              // vento
+    var nav: [WNav]? = nil             // punti mappa più vicini (max 2)
+    var sq: [WMate]? = nil             // membri squadra
+    var sh: Bool? = nil                // condivisione posizione attiva
 }
+struct WRow: Codable { var d: Int; var e: Double?; var w: Double?; var cur: Bool? }
+struct WTgt: Codable { var id: String; var d: Int; var s: Int; var cur: Bool? }
+struct WStg: Codable { var name: String?; var i: Int; var n: Int; var par: Int?; var si: Int?; var sn: Int?; var tgts: [WTgt] }
+struct WWind: Codable { var spd: Double?; var from: Int?; var corr: Double? }
+struct WNav: Codable { var l: String; var d: Int; var b: Int }
+struct WMate: Codable { var n: String; var d: Int?; var b: Int? }
 
-final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
+final class WatchModel: NSObject, ObservableObject, WCSessionDelegate, CLLocationManagerDelegate {
     @Published var state = WState()
     @Published var reachable = false
     @Published var localCant: Double? = nil      // cant misurato dal Watch (provvisorio: asse di gravita', da tarare)
+    @Published var heading: Double? = nil        // gradi da nord (bussola del Watch), per la pagina MAPPA
     private let motion = CMMotionManager()
+    private let loc = CLLocationManager()
+    private var distWork: DispatchWorkItem?
     private var lastCantSent = Date.distantPast
 
     // cant mostrato: quello misurato dal Watch, altrimenti quello inviato dall'iPhone (Visore)
@@ -35,6 +52,9 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
     override init() {
         super.init()
         startMotion()
+        loc.delegate = self
+        loc.requestWhenInUseAuthorization()
+        if CLLocationManager.headingAvailable() { loc.startUpdatingHeading() }
         if WCSession.isSupported() {
             let s = WCSession.default
             s.delegate = self
@@ -56,6 +76,19 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
                 WCSession.default.sendMessage(["cant": deg], replyHandler: nil, errorHandler: nil)
             }
         }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateHeading newHeading: CLHeading) {
+        let h = newHeading.trueHeading >= 0 ? newHeading.trueHeading : newHeading.magneticHeading
+        DispatchQueue.main.async { self.heading = h }
+    }
+
+    // Imposta la distanza sull'iPhone (un solo invio dopo 0,3 s senza ulteriori cambi)
+    func setDist(_ m: Int) {
+        distWork?.cancel()
+        let w = DispatchWorkItem { [weak self] in self?.send("dist:\(m)") }
+        distWork = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: w)
     }
 
     // Comandi verso l'iPhone
@@ -88,4 +121,10 @@ func fmt(_ v: Double?, _ d: Int = 1) -> String {
 func mmss(_ s: Int?) -> String {
     guard let s = s else { return "—:—" }
     return String(format: "%02d:%02d", max(0, s) / 60, max(0, s) % 60)
+}
+
+// Direzione cardinale in italiano (O = ovest)
+func cardinal(_ deg: Int) -> String {
+    let n = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"]
+    return n[Int(((Double(deg).truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360) + 22.5) / 45) % 8]
 }
