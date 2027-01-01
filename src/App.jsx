@@ -20,6 +20,7 @@ const Profili2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Profili.jsx")) : null
 const Stage2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Stage.jsx")) : null
 const StageBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/StageBull.jsx")) : null
 const VentoBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/VentoBull.jsx")) : null
+import ArmBoundary from "./ui2/arm/ArmBoundary.jsx"
 const MapBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/MapBull.jsx")) : null
 const SquadBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/SquadBull.jsx")) : null
 const ArmSoon = FEATURES.arm ? lazy(()=>import("./ui2/arm/ArmSoon.jsx")) : null
@@ -2103,11 +2104,11 @@ export default function App(){
 
   <div className={`vg-root${FEATURES.ui2?" ui2t":""}${(!activePanel||activePanel==="stage"||activePanel==="wind")?" ui2on":""}${mainTab==="session"&&sessMode==="capture"&&!activePanel?" ui2cap":""}`} style={FEATURES.ui2&&bright<1?{"--ui2-dim":1-bright}:undefined}>
     {home2On&&<Suspense fallback={null}><Home2 h={home2Props}/></Suspense>}
-    {stageBullProps&&<Suspense fallback={null}><StageBull h={stageBullProps}/></Suspense>}
+    {stageBullProps&&<ArmBoundary name="STAGE" onHome={goHome}><Suspense fallback={null}><StageBull h={stageBullProps}/></Suspense></ArmBoundary>}
     {ARM&&(armPageOn||home2On)&&<div aria-hidden="true" style={{position:"fixed",inset:0,zIndex:50,pointerEvents:"none",opacity:.1,background:`url(${toroUrl}) center/min(80vw,calc(66vh*1.077)) auto no-repeat`}}/>}
-    {ventoBullProps&&<Suspense fallback={null}><VentoBull h={ventoBullProps}/></Suspense>}
-    {mapBullProps&&<Suspense fallback={null}><MapBull h={mapBullProps}/></Suspense>}
-    {squadBullProps&&<Suspense fallback={null}><SquadBull h={squadBullProps}/></Suspense>}
+    {ventoBullProps&&<ArmBoundary name="VENTO" onHome={goHome}><Suspense fallback={null}><VentoBull h={ventoBullProps}/></Suspense></ArmBoundary>}
+    {mapBullProps&&<ArmBoundary name="MAPPA" onHome={goHome}><Suspense fallback={null}><MapBull h={mapBullProps}/></Suspense></ArmBoundary>}
+    {squadBullProps&&<ArmBoundary name="SQUADRA" onHome={goHome}><Suspense fallback={null}><SquadBull h={squadBullProps}/></Suspense></ArmBoundary>}
     {armSoonProps&&<Suspense fallback={null}><ArmSoon h={armSoonProps}/></Suspense>}
     {profili2Props&&<Suspense fallback={null}><Profili2 h={profili2Props}/></Suspense>}
     {!home2On&&!profili2Props&&!armPageOn&&<>
