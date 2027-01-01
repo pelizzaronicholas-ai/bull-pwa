@@ -12,8 +12,12 @@ export default function ZoneSheet({ t, zone, gps, getMapCenter, onClose, onDone,
   const [st, setSt] = useState(null)      // {done,total,phase,bytes}
   const [err, setErr] = useState("")
   const ctl = useRef(null)
+  const [lat, setLat] = useState(""), [lon, setLon] = useState("")
+  const num = v => parseFloat(String(v).replace(",","."))
+  const la = num(lat), lo = num(lon)
+  const coordOk = isFinite(la) && isFinite(lo) && Math.abs(la)<=85 && Math.abs(lo)<=180
   const mc = getMapCenter && getMapCenter()
-  const center = src==="gps" && gps ? gps : mc
+  const center = src==="coord" ? (coordOk ? {lat:la,lon:lo} : null) : src==="gps" && gps ? gps : mc
   const mb = center ? estimateMB(center, km) : 0
   const busy = !!st
 
@@ -33,13 +37,21 @@ export default function ZoneSheet({ t, zone, gps, getMapCenter, onClose, onDone,
           {t("Zona salvata")}: {meta.center.lat.toFixed(3)} N {meta.center.lon.toFixed(3)} E · {t("raggio")} {meta.radiusKm} km · {Math.round(meta.bytes/1048576)} MB · {t("mappa del")} {String(meta.build).replace(/(\d{4})(\d{2})(\d{2})/,"$3/$2/$1")}{meta.hasTerrain?"":" · "+t("senza terreno")}
         </div>}
         <div style={{font:`600 11px ${FONT}`,letterSpacing:".08em",color:"#8fa08f",margin:"6px 0 6px"}}>{t("CENTRO DELLA ZONA")}</div>
-        <div style={{display:"flex",gap:8}}>{[gps&&chip(src==="gps",t("Dove sono"),()=>setSrc("gps")), chip(src==="map"||!gps,t("Centro mappa"),()=>setSrc("map"))].filter(Boolean)}</div>
+        <div style={{display:"flex",gap:8}}>{[gps&&chip(src==="gps",t("Dove sono"),()=>setSrc("gps")), chip(src==="map"||(!gps&&src!=="coord"),t("Centro mappa"),()=>setSrc("map")), chip(src==="coord",t("Lat / Lon"),()=>setSrc("coord"))].filter(Boolean)}</div>
+        {src==="coord" && <div style={{display:"flex",gap:8,marginTop:8}}>
+          {[[lat,setLat,"Latitudine  45.9256"],[lon,setLon,"Longitudine  11.0873"]].map(([v,f,ph],i)=>
+            <input key={i} value={v} onChange={e=>f(e.target.value)} placeholder={ph} inputMode="decimal" disabled={busy}
+              style={{flex:1,minWidth:0,font:`600 14px ${FONT}`,color:C.white,background:"#0a110c",border:`1px solid ${v&&!isFinite(num(v))?"#ff8a6c":"#2a3a2c"}`,borderRadius:8,padding:"10px 10px",outline:"none"}}/>)}
+        </div>}
         <div style={{font:`600 11px ${FONT}`,letterSpacing:".08em",color:"#8fa08f",margin:"12px 0 6px"}}>{t("RAGGIO")}</div>
         <div style={{display:"flex",gap:8}}>{[3,5,10].map(k=>chip(km===k,k+" km",()=>setKm(k)))}</div>
         <div style={{font:`500 12px ${FONT}`,color:"#c9cdbb",margin:"12px 0"}}>{t("Peso stimato")}: ≈ {mb} MB. {t("Serve la connessione solo per il download; dopo la mappa funziona offline. Una nuova zona sostituisce la precedente.")}</div>
         {st && <div style={{margin:"6px 0 12px"}}>
           <div style={{height:8,borderRadius:4,background:"#1d2c20",overflow:"hidden"}}><div style={{width:pct+"%",height:"100%",background:C.gold,transition:"width .2s"}}/></div>
           <div style={{font:`500 12px ${FONT}`,color:"#c9cdbb",marginTop:6}}>{st.phase} {pct}%{st.bytes?` · ${(st.bytes/1048576).toFixed(1)} MB`:""}</div>
+        </div>}
+        {!busy && <div style={{margin:"0 0 12px",padding:"9px 11px",border:"1px dashed #3a4a3c",borderRadius:9,font:`500 12px ${FONT}`,color:"#8fa08f",lineHeight:1.4}}>
+          <span style={{color:C.gold,font:`700 11px ${FONT}`,letterSpacing:".06em"}}>{t("MAPPA ONLINE")} · {t("IN ARRIVO")}</span><br/>{t("Nell'app degli store: mappa che segue la tua posizione, a carico dell'utente. In alternativa, scarichi la zona offline.")}
         </div>}
         {err && <div style={{font:`500 12px ${FONT}`,color:"#ff8a6c",marginBottom:10}}>{err}</div>}
         <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
