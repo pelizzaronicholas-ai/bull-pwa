@@ -31,3 +31,10 @@ test('stage completo per il visore: cifre come l\'app, niente zeri senza soluzio
   assert.equal(m.on,0)
   assert.deepEqual(visorRows([{dist:100,...solve(100)},{dist:600}],'MRAD'),[[100,1.83,-0.15,360,295,114,0]])
 })
+
+test('pacchetti da 100 byte e i messaggi piccoli passano davanti ai lunghi', async () => {
+  const seen=[]; const send=latestQueue(async b=>{ seen.push(new TextDecoder().decode(b)) }, ()=>100)
+  const a=send({t:'timer',s:1}); send({t:'card',pad:'y'.repeat(300)}); send({t:'sol',d:100}); await a
+  const order=seen.join('').trim().split('\n').map(l=>JSON.parse(l).t)
+  assert.deepEqual(order,['timer','sol','card'])   // il primo era gia' partito; poi sol prima di card
+})
