@@ -27,6 +27,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 import WatchConnectivity
 import CoreMotion
 import MultipeerConnectivity
+import CryptoKit
 
 // View controller che registra il plugin locale VegaWatch (nessun file extra nel progetto Xcode)
 class VegaViewController: CAPBridgeViewController {
@@ -130,7 +131,22 @@ public class VegaSquadPlugin: CAPPlugin, CAPBridgedPlugin, MCSessionDelegate, MC
     private var browser: MCNearbyServiceBrowser?
     private var found: [String: MCPeerID] = [:]
     private var pending: [String: (Bool, MCSession?) -> Void] = [:]
-    private var trusted = Set<String>()
+    private var trusted: [String: String] = [:]   // nome -> hash del codice di quel membro
+    private var myHash = ""
+
+    // codice di 4 cifre -> hash (mai in chiaro in rete)
+    private func hashOf(_ code: String) -> String {
+        let d = SHA256.hash(data: Data(("vega-squad:" + code).utf8))
+        return d.map { String(format: "%02x", $0) }.joined()
+    }
+    private func ctx(to: String) -> Data? {
+        try? JSONSerialization.data(withJSONObject: ["to": to, "me": myHash])
+    }
+    private func parseTrusted(_ arr: [Any]?) -> [String: String] {
+        var o: [String: String] = [:]
+        for case let d as [String: Any] in (arr ?? []) { if let n = d["name"] as? String, let h = d["hash"] as? String { o[n] = h } }
+        return o
+    }
 
     private func emit(_ name: String, _ data: [String: Any]) {
         DispatchQueue.main.async { [weak self] in self?.notifyListeners(name, data: data) }
@@ -144,9 +160,11 @@ public class VegaSquadPlugin: CAPPlugin, CAPBridgedPlugin, MCSessionDelegate, MC
 
     @objc func start(_ call: CAPPluginCall) {
         let name = (call.getString("name") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { call.reject("nome mancante"); return }
+        let code = (call.getString("code") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, code.count == 4 else { call.reject("nome o codice mancante"); return }
         teardown()
-        trusted = Set((call.getArray("trusted") as? [String]) ?? [])
+        myHash = hashOf(code)
+        trusted = parseTrusted(call.getArray("trusted"))
         let me = MCPeerID(displayName: String(name.prefix(40)))
         myPeer = me
         let s = MCSession(peer: me, securityIdentity: nil, encryptionPreference: .required)
@@ -162,14 +180,17 @@ public class VegaSquadPlugin: CAPPlugin, CAPBridgedPlugin, MCSessionDelegate, MC
     @objc func stop(_ call: CAPPluginCall) { teardown(); call.resolve() }
 
     @objc func setTrusted(_ call: CAPPluginCall) {
-        trusted = Set((call.getArray("names") as? [String]) ?? [])
+        trusted = parseTrusted(call.getArray("trusted"))
         call.resolve()
     }
 
     @objc func invite(_ call: CAPPluginCall) {
-        guard let name = call.getString("name"), let peer = found[name], let br = browser, let s = session else { call.resolve(); return }
-        br.invitePeer(peer, to: s, withContext: nil, timeout: 30)
-        call.resolve()
+        // invito manuale: serve il codice dell'altro telefono (comunicato a voce)
+        guard let name = call.getString("name"), let code = call.getString("code"), code.count == 4,
+              let peer = found[name], let br = browser, let s = session else { call.resolve(); return }
+        let h = hashOf(code)
+        br.invitePeer(peer, to: s, withContext: ctx(to: h), timeout: 30)
+        call.resolve(["hash": h])
     }
 
     @objc func respond(_ call: CAPPluginCall) {
@@ -192,8 +213,8 @@ public class VegaSquadPlugin: CAPPlugin, CAPBridgedPlugin, MCSessionDelegate, MC
         found[n] = peerID
         emit("peerFound", ["name": n])
         // riconnessione automatica dei membri: invita solo il nome "minore" per evitare inviti incrociati
-        if trusted.contains(n), let me = myPeer, me.displayName < n, let s = session, !s.connectedPeers.contains(peerID) {
-            browser.invitePeer(peerID, to: s, withContext: nil, timeout: 30)
+        if let h = trusted[n], let me = myPeer, me.displayName < n, let s = session, !s.connectedPeers.contains(peerID) {
+            browser.invitePeer(peerID, to: s, withContext: ctx(to: h), timeout: 30)
         }
     }
     public func browser(_ browser: MCNearbyServiceBrowser, lostPeer peerID: MCPeerID) {
@@ -204,9 +225,12 @@ public class VegaSquadPlugin: CAPPlugin, CAPBridgedPlugin, MCSessionDelegate, MC
     // Advertiser
     public func advertiser(_ advertiser: MCNearbyServiceAdvertiser, didReceiveInvitationFromPeer peerID: MCPeerID, withContext context: Data?, invitationHandler: @escaping (Bool, MCSession?) -> Void) {
         let n = peerID.displayName
-        if trusted.contains(n) { invitationHandler(true, session); return }
+        // l'invito vale solo se porta l'hash del MIO codice
+        guard let c = context, let o = (try? JSONSerialization.jsonObject(with: c)) as? [String: Any],
+              let to = o["to"] as? String, to == myHash, let me = o["me"] as? String else { invitationHandler(false, nil); return }
+        if trusted[n] == me { invitationHandler(true, session); return }
         pending[n] = invitationHandler
-        emit("invite", ["name": n])
+        emit("invite", ["name": n, "me": me])
     }
 
     // Session

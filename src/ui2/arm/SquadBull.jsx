@@ -61,9 +61,14 @@ function Row({ m, land, onRemove, extra }){
 export default function SquadBull({ h }){
   const { goPage, t, squad, share, onShare } = h
   const land = useLandscape()
+  const demo = !squad.available
   const sw = useSwipe(null, ()=>goPage("mappa"))
   const [draft, setDraft] = useState(squad.name||"")
-  const demo = !squad.available
+  const [dcode, setDcode] = useState(squad.code||"")
+  const [addFor, setAddFor] = useState(null)   // nome del vicino per cui si sta inserendo il codice
+  const [acode, setAcode] = useState("")
+  const [aerr, setAerr] = useState("")
+  const canSet = !demo && draft.trim() && dcode.length===4 && (draft.trim()!==squad.name || dcode!==squad.code)
   const members = demo ? DEMO_MEMBERS.map(m=>({...m,link:"connected"})) : squad.members
   const radarMembers = members.filter(m=>m.dist!=null)
 
@@ -77,28 +82,39 @@ export default function SquadBull({ h }){
   )
   const nameBox = (
     <div style={{display:"flex",gap:8,alignItems:"center",flexShrink:0}}>
-      <input value={draft} onChange={e=>setDraft(e.target.value.slice(0,24))} placeholder={t("Il tuo nome (es. MAX)")} aria-label={t("Il tuo nome")} disabled={demo}
+      <input value={draft} onChange={e=>setDraft(e.target.value.slice(0,24))} placeholder={t("Nome (es. MAX)")} aria-label={t("Il tuo nome")} disabled={demo}
         style={{flex:1,minWidth:0,height:38,borderRadius:9,border:"1px solid #3a4a3a",background:"#0a1208",color:C.white,font:`700 16px ${FONT}`,padding:"0 10px",outline:"none"}}/>
-      <button onClick={()=>squad.setName(draft)} disabled={demo||!draft.trim()||draft.trim()===squad.name} style={{...bt(true),height:38,opacity:(demo||!draft.trim()||draft.trim()===squad.name)?.4:1}}>{squad.name?t("Cambia"):t("Attiva")}</button>
+      <input value={dcode} onChange={e=>setDcode(e.target.value.replace(/\D/g,"").slice(0,4))} inputMode="numeric" placeholder="0000" aria-label={t("Codice 4 cifre")} disabled={demo}
+        style={{width:64,height:38,borderRadius:9,border:"1px solid #3a4a3a",background:"#0a1208",color:C.white,font:`700 16px ${FONT}`,padding:"0 6px",textAlign:"center",outline:"none",letterSpacing:".2em"}}/>
+      <button onClick={()=>squad.setIdentity(draft, dcode)} disabled={!canSet} style={{...bt(true),height:38,opacity:canSet?1:.4}}>{squad.name?t("Cambia"):t("Attiva")}</button>
     </div>
   )
+  const tryAdd = async ()=>{ const ok = await squad.addPeer(addFor, acode); if(ok){ setAddFor(null); setAcode(""); setAerr("") } else setAerr(t("Non trovato: riprova")) }
   const list = (
     <div style={{display:"flex",flexDirection:"column",gap:land?6:8,flex:1,minHeight:0}}>
       {nameBox}
       <div data-noswipe="1" style={{flex:1,minHeight:0,overflowY:"auto",display:"flex",flexDirection:"column",gap:land?6:8}}>
         {demo&&<div style={{font:`500 12px ${FONT}`,color:"#8f9a80"}}>{t("DEMO: il collegamento tra telefoni funziona solo nell'app iPhone.")}</div>}
-        {!demo&&!squad.name&&<div style={{font:`500 12px ${FONT}`,color:"#8f9a80"}}>{t("Scegli un nome per farti trovare dai telefoni vicini.")}</div>}
-        {squad.invites.map(n=>(
-          <div key={n} style={{flex:"0 0 auto",minHeight:50,display:"flex",alignItems:"center",gap:8,padding:"0 10px",borderRadius:11,border:`1px solid ${C.gold}`,background:"rgba(207,209,58,.08)"}}>
-            <span style={{flex:1,minWidth:0,font:`700 17px ${FONT}`,color:sand,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{n}<span style={{font:`500 12px ${FONT}`,color:"#aab5a4"}}> {t("vuole aggiungerti")}</span></span>
-            <button onClick={()=>squad.accept(n)} style={bt(true)}>{t("Accetta")}</button>
-            <button onClick={()=>squad.reject(n)} style={bt(false)}>{t("Rifiuta")}</button>
+        {!demo&&!squad.name&&<div style={{font:`500 12px ${FONT}`,color:"#8f9a80"}}>{t("Scegli nome e codice di 4 cifre: chi vuole aggiungerti deve conoscere il codice.")}</div>}
+        {squad.invites.map(inv=>(
+          <div key={inv.name} style={{flex:"0 0 auto",minHeight:50,display:"flex",alignItems:"center",gap:8,padding:"0 10px",borderRadius:11,border:`1px solid ${C.gold}`,background:"rgba(207,209,58,.08)"}}>
+            <span style={{flex:1,minWidth:0,font:`700 17px ${FONT}`,color:sand,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{inv.name}<span style={{font:`500 12px ${FONT}`,color:"#aab5a4"}}> {t("vuole aggiungerti")}</span></span>
+            <button onClick={()=>squad.accept(inv)} style={bt(true)}>{t("Accetta")}</button>
+            <button onClick={()=>squad.reject(inv)} style={bt(false)}>{t("Rifiuta")}</button>
           </div>))}
         {members.map(m=><Row key={m.name} m={m} land={land} onRemove={demo?null:()=>squad.remove(m.name)}/>)}
-        {!demo&&squad.peers.map(n=>(
-          <div key={n} style={{flex:"0 0 auto",minHeight:46,display:"flex",alignItems:"center",gap:8,padding:"0 10px",borderRadius:11,border:"1px dashed #3a4a3a"}}>
+        {!demo&&squad.peers.filter(n=>!squad.invites.some(i=>i.name===n)).map(n=>(
+          <div key={n} style={{flex:"0 0 auto",minHeight:46,display:"flex",alignItems:"center",gap:8,padding:"0 10px",borderRadius:11,border:"1px dashed #3a4a3a",flexWrap:"wrap"}}>
             <span style={{flex:1,minWidth:0,font:`600 17px ${FONT}`,color:"#d9d9c8",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{n}<span style={{font:`500 12px ${FONT}`,color:"#8f9a80"}}> · {t("vicino")}</span></span>
-            <button onClick={()=>squad.addPeer(n)} style={bt(false)}>{t("Aggiungi")}</button>
+            {addFor===n
+              ? <>
+                  <input value={acode} onChange={e=>setAcode(e.target.value.replace(/\D/g,"").slice(0,4))} inputMode="numeric" placeholder={t("codice")} autoFocus aria-label={t("Codice di")+" "+n}
+                    style={{width:70,height:34,borderRadius:8,border:`1px solid ${C.gold}`,background:"#0a1208",color:C.white,font:`700 16px ${FONT}`,textAlign:"center",outline:"none"}}/>
+                  <button onClick={tryAdd} disabled={acode.length!==4} style={{...bt(true),opacity:acode.length===4?1:.4}}>OK</button>
+                  <button onClick={()=>{ setAddFor(null); setAcode(""); setAerr("") }} style={bt(false)}>×</button>
+                  {aerr&&<span style={{flexBasis:"100%",font:`500 11px ${FONT}`,color:"#ff8a6c",paddingBottom:4}}>{aerr}</span>}
+                </>
+              : <button onClick={()=>{ setAddFor(n); setAcode(""); setAerr("") }} style={bt(false)}>{t("Aggiungi")}</button>}
           </div>))}
       </div>
       <div style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",borderRadius:11,border:"1px solid rgba(207,209,58,.14)",background:"rgba(12,18,12,.9)",flexShrink:0}}>
