@@ -169,6 +169,10 @@ export default function HomeBull({h}){
         </div>
       )}
       <div className={land?"armnav-land":undefined}><TabBar active="home" goTab={goTab} hasSession={false} t={t}/></div>
+      <button onClick={()=>goTab("stage")} aria-label={t("Vai a STAGE")}
+        style={{position:"absolute",right:0,top:"50%",transform:"translateY(-50%)",zIndex:20,width:land?22:24,padding:"12px 0",cursor:"pointer",
+          borderRadius:"10px 0 0 10px",border:`1px solid ${C.goldBtn}`,borderRight:"none",background:"linear-gradient(180deg,rgba(28,34,14,.92),rgba(10,14,8,.92))",
+          boxShadow:"0 0 10px rgba(207,209,58,.25)",color:C.gold,font:"700 11px "+FONT,letterSpacing:".14em",writingMode:"vertical-rl",whiteSpace:"nowrap"}}>STAGE ›</button>
       {distOpen&&<DistPanel h={h} onClose={()=>setDistOpen(false)}/>}
     </div>
   )
