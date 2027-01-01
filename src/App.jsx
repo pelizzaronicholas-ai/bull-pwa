@@ -1940,15 +1940,11 @@ export default function App(){
       goPage: armGo,
     }
   })() : null
-  // raffica = massimo del vento misurato negli ultimi 60 s (il Calypso non manda un valore di raffica)
-  const gustBuf = useRef([])
-  useEffect(()=>{ if(!FEATURES.arm) return; const now=Date.now(); gustBuf.current=[...gustBuf.current.filter(x=>now-x.t<60000),{t:now,w:wx.wind}] },[wx.wind])
   const ventoBullProps = (armPageOn && mainTab==="vento") ? (()=>{
     const fmtN=(v,d=2)=>{const s=(+v).toFixed(d);return ui2Lang==="en"?s:s.replace(".",",")}
     const k = units==="imp"?2.237:1
-    const gustMs = Math.max(wx.wind, ...gustBuf.current.map(x=>x.w))
     return {
-      t, fmtN, wind:wx.wind*k, windAngle:wx.windAngle, windLabelUnit: units==="imp"?"mph":"m/s", gust:gustMs*k,
+      t, fmtN, wind:wx.wind*k, windAngle:wx.windAngle, windLabelUnit: units==="imp"?"mph":"m/s",
       connected:bleConnected, auto:bleConnected&&!windManual, deviceName:bleName,
       onAngle:a=>{ setWindManual(true); setWx(w=>({...w,windAngle:a})) }, onAuto:()=>setWindManual(false),
       onOpenWind:()=>{setMainTab("home");setActivePanel("wind")}, goPage:armGo,

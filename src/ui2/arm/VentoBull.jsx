@@ -62,7 +62,7 @@ function IcSignal(){
 }
 
 export default function VentoBull({h}){
-  const { t, fmtN, wind, windAngle, windLabelUnit, gust, connected, auto, deviceName, onAngle, onAuto, onOpenWind, goPage } = h
+  const { t, fmtN, wind, windAngle, windLabelUnit, connected, auto, deviceName, onAngle, onAuto, onOpenWind, goPage } = h
   const land = useLandscape()
   const sw = useSwipe(()=>goPage("mappa"), ()=>goPage("stage"))
   const ang = Math.round(((windAngle%360)+360)%360)
@@ -101,7 +101,6 @@ export default function VentoBull({h}){
   const info = (
     <div style={{display:"flex",flexDirection:"column",gap:land?6:8,minWidth:0}}>
       {windCard}
-      {row(t("Raffica"), <>{fmtN(gust,1)} <span style={{font:"600 13px "+FONT,color:C.label}}>{windLabelUnit}</span></>)}
       {row(t("Direzione"), `${ang}°`)}
       {autoBlock}
     </div>
