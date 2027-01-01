@@ -2056,7 +2056,7 @@ export default function App(){
     .ui2t .orb{font-weight:800}
     .ui2t .ui2-chrome{display:none!important}
     .ui2on .ui2-hdr{display:none!important}
-    .ui2t .btn-prim{background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.04) 50%,rgba(0,0,0,.1)),linear-gradient(#d6d840,#a3a520)!important;color:#0a0a05!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:14px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 18px rgba(186,150,42,.3)!important}
+    .ui2t .btn-prim{background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.04) 50%,rgba(0,0,0,.1)),linear-gradient(#d6d840,#a3a520)!important;color:#0a0a05!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:14px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 18px rgba(143,147,40,.3)!important}
     .ui2t .scan{display:none!important}
     .ui2t input[type=range]{accent-color:#cfd13a}
     .ui2t{background:#08100b!important;box-shadow:none!important}
