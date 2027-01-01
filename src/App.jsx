@@ -19,6 +19,7 @@ import { Head as Page2Head, Seg as Page2Seg, card as p2card, goldGlow as p2gold,
 const Profili2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Profili.jsx")) : null
 const Stage2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Stage.jsx")) : null
 const StageBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/StageBull.jsx")) : null
+const VentoBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/VentoBull.jsx")) : null
 const ArmSoon = FEATURES.arm ? lazy(()=>import("./ui2/arm/ArmSoon.jsx")) : null
 const ARM_PAGES = ["stage","vento","mappa","squadra"]
 const Setup2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Setup.jsx")) : null
@@ -955,6 +956,8 @@ export default function App(){
 
   // ── BLE Calypso ──
   const [bleConnected, setBleConnected] = useState(false)
+  const [windManual, setWindManual] = useState(false) // solo modalità braccio: direzione impostata a mano sul quadrante
+  const windManualRef = useRef(false); windManualRef.current = windManual
   const [bleName,      setBleName]      = useState("")
   const [bleError,     setBleError]     = useState("")
   const bleDevRef  = useRef(null)
@@ -1479,7 +1482,7 @@ export default function App(){
       char.addEventListener("characteristicvaluechanged",e=>{
         const dv=e.target.value
         const wind=+(dv.getUint16(0,true)/100).toFixed(1), angle=dv.getUint16(2,true)
-        setWx(w=>({...w,wind,windAngle:wind>0?angle%360:w.windAngle})) // a vento nullo la direzione non ha senso
+        setWx(w=>({...w,wind,windAngle:wind>0&&!windManualRef.current?angle%360:w.windAngle})) // a vento nullo la direzione non ha senso; con direzione manuale (modalità braccio) il windmeter non la sovrascrive
       })
       setBleConnected(true)
     }catch(e){
@@ -1937,7 +1940,21 @@ export default function App(){
       goPage: armGo,
     }
   })() : null
-  const armSoonProps = (armPageOn && mainTab!=="stage") ? { page:mainTab, goPage:armGo, t } : null
+  // raffica = massimo del vento misurato negli ultimi 60 s (il Calypso non manda un valore di raffica)
+  const gustBuf = useRef([])
+  useEffect(()=>{ if(!FEATURES.arm) return; const now=Date.now(); gustBuf.current=[...gustBuf.current.filter(x=>now-x.t<60000),{t:now,w:wx.wind}] },[wx.wind])
+  const ventoBullProps = (armPageOn && mainTab==="vento") ? (()=>{
+    const fmtN=(v,d=2)=>{const s=(+v).toFixed(d);return ui2Lang==="en"?s:s.replace(".",",")}
+    const k = units==="imp"?2.237:1
+    const gustMs = Math.max(wx.wind, ...gustBuf.current.map(x=>x.w))
+    return {
+      t, fmtN, wind:wx.wind*k, windAngle:wx.windAngle, windLabelUnit: units==="imp"?"mph":"m/s", gust:gustMs*k,
+      connected:bleConnected, auto:bleConnected&&!windManual, deviceName:bleName,
+      onAngle:a=>{ setWindManual(true); setWx(w=>({...w,windAngle:a})) }, onAuto:()=>setWindManual(false),
+      onOpenWind:()=>{setMainTab("home");setActivePanel("wind")}, goPage:armGo,
+    }
+  })() : null
+  const armSoonProps = (armPageOn && mainTab!=="stage" && mainTab!=="vento") ? { page:mainTab, goPage:armGo, t } : null
   const setup2Props = (!!Setup2&&ui2Setup) ? {
     t, fmtN:ui2Fmt, unit, setUnit, units, setUnits, keepAwake, setKeepAwake, bright, setBright,
     temp:wx.temp, alt:wx.alt, visorOn, onVisor:toggleVisor, version:"3.0.0", onEnv:()=>{setMainTab("home");setActivePanel("wind")} } : null
@@ -2053,6 +2070,7 @@ export default function App(){
   <div className={`vg-root${FEATURES.ui2?" ui2t":""}${(!activePanel||activePanel==="stage"||activePanel==="wind")?" ui2on":""}${mainTab==="session"&&sessMode==="capture"&&!activePanel?" ui2cap":""}`} style={FEATURES.ui2&&bright<1?{"--ui2-dim":1-bright}:undefined}>
     {home2On&&<Suspense fallback={null}><Home2 h={home2Props}/></Suspense>}
     {stageBullProps&&<Suspense fallback={null}><StageBull h={stageBullProps}/></Suspense>}
+    {ventoBullProps&&<Suspense fallback={null}><VentoBull h={ventoBullProps}/></Suspense>}
     {armSoonProps&&<Suspense fallback={null}><ArmSoon h={armSoonProps}/></Suspense>}
     {profili2Props&&<Suspense fallback={null}><Profili2 h={profili2Props}/></Suspense>}
     {!home2On&&!profili2Props&&!armPageOn&&<>
