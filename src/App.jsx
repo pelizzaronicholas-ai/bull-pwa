@@ -673,7 +673,7 @@ export default function App(){
   const goHome = useCallback(()=>{setMainTab("home");setActivePanel(null)},[])
 
   // ── Tema ──
-  const [theme, setTheme] = useState(()=>loadSettings().theme??"dark") // "dark" | "light"
+  const [theme, setTheme] = useState("dark") // solo dark: il tema chiaro è disattivato (il codice resta, riattivabile)
 
   // ── Unità ──
   const [units, setUnits] = useState(()=>loadSettings().units??"metric") // "metric" | "imp"
@@ -3997,44 +3997,6 @@ export default function App(){
         )
         return(
         <div style={{background:T.bg,margin:"-8px -12px",padding:"16px 12px",minHeight:"100%"}}>
-
-          {/* ── Tema ── */}
-          <div style={SC}>
-            <div style={SH}>{t("ASPETTO")}</div>
-            <div style={{display:"flex",gap:10}}>
-              {[["dark","DARK","#12150d"],["light","LIGHT","#F0F2F5"]].map(([val,label,bg])=>(
-                <button key={val} onClick={()=>setTheme(val)}
-                  style={{flex:1,padding:"16px 8px",borderRadius:(dk&&!FEATURES.ui2)?4:12,cursor:"pointer",
-                    border:`2px solid ${theme===val?T.accent:T.cardBorder}`,
-                    background:bg,display:"flex",flexDirection:"column",alignItems:"center",gap:8,
-                    outline:"none",transition:"border-color .2s"}}>
-                  {/* Mini preview */}
-                  <div style={{width:52,height:36,borderRadius:6,background:bg,
-                    border:"1px solid rgba(128,128,128,.2)",overflow:"hidden",position:"relative"}}>
-                    <div style={{position:"absolute",top:0,left:0,right:0,height:10,
-                      background:val==="dark"?"#030f05":"#FFFFFF",
-                      borderBottom:`1px solid ${val==="dark"?grna(.15):"rgba(0,0,0,.08)"}`}}/>
-                    <div style={{position:"absolute",top:12,left:4,right:4,height:6,borderRadius:2,
-                      background:val==="dark"?grna(.15):"rgba(0,0,0,.06)"}}/>
-                    <div style={{position:"absolute",top:20,left:4,right:4,height:6,borderRadius:2,
-                      background:val==="dark"?grna(.08):"rgba(0,0,0,.04)"}}/>
-                    <div style={{position:"absolute",bottom:0,left:0,right:0,height:9,
-                      background:val==="dark"?"#12150d":"#FFFFFF",
-                      borderTop:`1px solid ${val==="dark"?grna(.1):"rgba(0,0,0,.08)"}`}}/>
-                    {theme===val&&(
-                      <div style={{position:"absolute",top:2,right:3,width:6,height:6,borderRadius:"50%",
-                        background:val==="dark"?GRN:"#007AFF"}}/>
-                    )}
-                  </div>
-                  <span style={{fontSize:11,fontFamily:"'Saira Stencil One',sans-serif",
-                    color:theme===val?(val==="dark"?GRN:"#007AFF"):(val==="dark"?"rgba(255,255,255,.5)":"rgba(0,0,0,.35)"),
-                    fontWeight:theme===val?700:400,letterSpacing:".1em"}}>
-                    {label}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
 
           {/* Munizione */}
           <div style={SC}>
