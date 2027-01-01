@@ -40,13 +40,12 @@ export function ArmBar({active, go, land, icons=true}){
     <nav style={{flexShrink:0,position:"relative",display:"flex",flexDirection:"column",background:"linear-gradient(180deg,rgba(22,32,24,.92),rgba(6,10,7,.96))",
       borderTop:"1px solid rgba(207,209,58,.22)",boxShadow:"0 -6px 20px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06)",
       padding:`${land?3:8}px calc(env(safe-area-inset-right,0px) + 8px) calc(env(safe-area-inset-bottom,0px) + ${land?3:6}px) calc(env(safe-area-inset-left,0px) + 8px)`}}>
-      {land&&<div style={{display:"flex",justifyContent:"center",height:11,alignItems:"center"}}>{dots}</div>}
       <div style={{display:"flex",alignItems:"center",position:"relative"}}>
         {PAGES.map(([k,l],i)=>{
           const on = k===active
           return (
             <React.Fragment key={k}>
-              {!land&&i===2&&<div style={{flexShrink:0,padding:"0 6px"}}>{dots}</div>}
+              {i===2&&<div style={{flexShrink:0,padding:"0 6px"}}>{dots}</div>}
               <button onClick={()=>go(k)} style={{flex:1,background:"none",border:"none",cursor:"pointer",padding:icons?(land?"3px 2px 4px":"7px 2px 6px"):(land?"4px 2px 5px":"10px 2px 8px"),position:"relative",display:icons?"flex":undefined,flexDirection:"column",alignItems:"center",gap:icons?2:undefined,
                 color:on?C.gold:C.tabOff,font:`600 ${land?13:12}px ${FONT}`,letterSpacing:land?".1em":".06em",filter:on?"drop-shadow(0 0 6px rgba(207,209,58,.45))":"none"}}>
                 {icons&&BAR_ICON[k]()}
