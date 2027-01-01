@@ -3,7 +3,7 @@ import { C, FONT } from "./tokens.js"
 import { Logo } from "./icons.jsx"
 
 export const card = {background:`radial-gradient(120% 140% at 0% 0%,#14241a 0%,#0c1510 45%,#08100b 100%)`,border:`1px solid #22362a`,borderRadius:16,boxShadow:"0 10px 24px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 22px rgba(60,110,50,.07)"}
-export const goldGlow = {borderColor:"#a98a32",boxShadow:"0 0 18px rgba(233,191,86,.28), 0 10px 24px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,235,160,.12), inset 0 0 26px rgba(233,191,86,.07)"}
+export const goldGlow = {borderColor:"#8f9328",boxShadow:"0 0 18px rgba(207,209,58,.28), 0 10px 24px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,235,160,.12), inset 0 0 26px rgba(207,209,58,.07)"}
 export const lab = {font:"600 11px "+FONT,letterSpacing:".12em",color:C.label,textTransform:"uppercase"}
 
 // Intestazione di pagina: logo + titolo, azione opzionale a destra

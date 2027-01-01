@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react"
 import { FEATURES } from "../config.js"
 
-export const GRN=FEATURES.ui2?"#e9bf56":"#c6d46a", RED="#ef4b3a", BLUE="#4aa3ff", YEL="#ffd23f", AMB=FEATURES.ui2?"#e9bf56":"#ffb020", CYN=FEATURES.ui2?"#7fc8c0":"#8fb8c4"
+export const GRN=FEATURES.ui2?"#cfd13a":"#c6d46a", RED="#ef4b3a", BLUE="#4aa3ff", YEL="#ffd23f", AMB=FEATURES.ui2?"#cfd13a":"#ffb020", CYN=FEATURES.ui2?"#7fc8c0":"#8fb8c4"
 export const f=(n,d=1)=>n==null||isNaN(n)?"—":Number(n).toFixed(d).replace(".",",")
 export const sg=(n,d=2)=>n==null||isNaN(n)?"—":(n>=0?"+":"")+f(n,d)
 const conv=(moa,unit)=>unit==="MOA"?moa:moa/3.4377

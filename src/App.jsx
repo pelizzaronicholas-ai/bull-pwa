@@ -19,7 +19,7 @@ import { Head as Page2Head, Seg as Page2Seg, card as p2card, goldGlow as p2gold,
 const Profili2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Profili.jsx")) : null
 const Stage2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Stage.jsx")) : null
 const Setup2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Setup.jsx")) : null
-const Home2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Home.jsx")) : null
+const Home2 = FEATURES.ui2 ? lazy(()=>import(FEATURES.arm ? "./ui2/arm/HomeBull.jsx" : "./ui2/Home.jsx")) : null
 const SessionTab = FEATURES.session ? lazy(()=>import("./session/SessionTab.jsx")) : null
 import { OTHER, RIFLES, BARRELS_IN, OPTICS } from "./gear.js"
 import { t, detectLang, setLang, getLang, speechLocale } from "./i18n.js"
@@ -27,8 +27,8 @@ import { t, detectLang, setLang, getLang, speechLocale } from "./i18n.js"
 // ═══════════════════════════════════════════════════════════════
 // PALETTE & COSTANTI
 // ═══════════════════════════════════════════════════════════════
-const LIMEA=FEATURES.ui2?"233,191,86":"198,212,106"
-const GRN=FEATURES.ui2?"#e9bf56":"#c6d46a", AMB=FEATURES.ui2?"#e9bf56":"#f0b429", CYN=FEATURES.ui2?"#f6f4e9":"#8fb8c4", RED="#ef6a52", PRP="#b9a0d4"
+const LIMEA=FEATURES.ui2?"207,209,58":"198,212,106"
+const GRN=FEATURES.ui2?"#cfd13a":"#c6d46a", AMB=FEATURES.ui2?"#cfd13a":"#f0b429", CYN=FEATURES.ui2?"#f6f4e9":"#8fb8c4", RED="#ef6a52", PRP="#b9a0d4"
 let _GRN=GRN // aggiornato da App ad ogni render per i sub-componenti fuori da App
 let _dk=true  // dark mode flag per sub-componenti
 const _grna=(a)=>_dk?`rgba(${LIMEA},${a})`:`rgba(28,28,30,${Math.min(+a*1.5,.95)})`
@@ -1837,7 +1837,7 @@ export default function App(){
     voiceBarBg:  dk ? "rgba(26,31,19,.9)"      : "rgba(240,245,255,.95)",
     scan:        dk,
   }
-  if(FEATURES.ui2&&dk) Object.assign(T,{bg:"#08100b",card:"#0c1510",cardBorder:"#1d2c20",text:"#f6f4e9",textDim:"#8fa08f",lbl:"#8fa08f",inputBg:"#09100b",inputBorder:"#1d2c20",inputText:"#f6f4e9",navBg:"#070c09",navBorder:"#1d2c20",hdrBorder:"#1d2c20",pillBorder:"#1d2c20",pillText:"#8fa08f",pillOnBg:"rgba(233,191,86,.16)",pillOnText:"#e9bf56",pillOnBorder:"rgba(233,191,86,.5)",accent:"#e9bf56",accentDim:"rgba(233,191,86,.4)",statusBg:"#070c09"})
+  if(FEATURES.ui2&&dk) Object.assign(T,{bg:"#08100b",card:"#0c1510",cardBorder:"#1d2c20",text:"#f6f4e9",textDim:"#8fa08f",lbl:"#8fa08f",inputBg:"#09100b",inputBorder:"#1d2c20",inputText:"#f6f4e9",navBg:"#070c09",navBorder:"#1d2c20",hdrBorder:"#1d2c20",pillBorder:"#1d2c20",pillText:"#8fa08f",pillOnBg:"rgba(207,209,58,.16)",pillOnText:"#cfd13a",pillOnBorder:"rgba(207,209,58,.5)",accent:"#cfd13a",accentDim:"rgba(207,209,58,.4)",statusBg:"#070c09"})
 
   const timerColor = timerLeft!==null?(timerLeft<=10?RED:timerLeft<=30?AMB:T.grn):T.grn
   // Vista Stage a schermo pieno (come nel mockup): briefing (pending) o stage in corso
@@ -1864,6 +1864,13 @@ export default function App(){
       tof: sol?fmtN(sol.tofMs/1000,3):"—", vel: sol?.velMs!=null?U.vel(sol.velMs,units):"—", velUnit:U.velL(units),
       ene: sol?U.en(sol.eneJ,units):"—", eneUnit:U.enL(units), distUnit:U.distL(units),
       hasSession: FEATURES.session,
+      rifleName: activeProfile?.name||"",
+      bulletLine: activeProfile?.bulletName?`${activeProfile.name?activeProfile.name+" · ":""}${activeProfile.bulletName} ${fmtN(activeProfile.bulletWeightGr||0,0)} gr`:"",
+      homeCard: FEATURES.arm ? (ammoGroup==="RIMFIRE"?[100,150,200,250,300]:[100,200,300,400,500]).map(d=>{
+        const r=physSolve(d,ammoKey,scopeH,zeroM,wx,truingDF(activeProfile),bcModel,rifleOf(activeProfile))
+        const cv=unit==="MOA"?1:1/3.4377
+        return {dist:U.dist(d,units), val:r?fmtN(Math.abs(r.dropMoa*cv),2):"—", on:Math.abs(d-dist)<0.5}
+      }) : [],
     }
   })() : null
 
@@ -1913,6 +1920,7 @@ export default function App(){
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     html,body{background:${T.bg};height:100%;overflow:hidden;-webkit-text-size-adjust:100%}
     .vg-root{height:100vh;height:100dvh;background:${T.bg};color:${T.text};font-family:'Share Tech Mono',monospace;display:flex;flex-direction:column;overflow:hidden;max-width:480px;margin:0 auto;box-shadow:0 0 0 1px rgba(${LIMEA},.08)}
+    ${FEATURES.arm?"@media (orientation:landscape){.vg-root{max-width:none}.armnav-land nav button{flex-direction:row!important;gap:8px!important;padding:5px 2px!important;justify-content:center}}":""}
     @media(min-width:481px){body{background:#0a0a0a}}
     .orb{font-family:'Saira Stencil One',sans-serif}
     .lbl{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:11px;letter-spacing:.18em;color:${T.lbl};text-transform:uppercase;margin-bottom:2px}
@@ -1973,7 +1981,7 @@ export default function App(){
     .ui2on .ui2-hdr{display:none!important}
     .ui2t .btn-prim{background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.04) 50%,rgba(0,0,0,.1)),linear-gradient(#d9b44a,#b08a22)!important;color:#0a0a05!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:14px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 18px rgba(186,150,42,.3)!important}
     .ui2t .scan{display:none!important}
-    .ui2t input[type=range]{accent-color:#e9bf56}
+    .ui2t input[type=range]{accent-color:#cfd13a}
     .ui2t{background:#08100b!important;box-shadow:none!important}
     .ui2t .scroll-panel{background:radial-gradient(120% 60% at 50% 0%,#0b1a10 0%,#08100b 40%,#020a05 100%)!important;padding-bottom:16px!important}
     .ui2cap .scroll-panel{padding:0!important}
@@ -1987,15 +1995,15 @@ export default function App(){
     .ui2t [style*="color: rgb(154, 160, 122)"]{color:#8fa08f!important}
     .ui2t [style*="color: rgb(220, 207, 166)"]{color:#f6f4e9!important}
     .ui2t [style*="color: rgb(198, 212, 106)"]{color:#9cce5c!important}
-    .ui2t [style*="color: rgb(240, 180, 41)"]{color:#e9bf56!important}
+    .ui2t [style*="color: rgb(240, 180, 41)"]{color:#cfd13a!important}
     .ui2t [style*="background: rgb(35, 42, 24)"],.ui2t [style*="background-color: rgb(35, 42, 24)"]{background:#101d0c!important}
     .ui2t [style*="background: rgb(26, 31, 19)"],.ui2t [style*="background-color: rgb(26, 31, 19)"]{background:#0c1510!important}
     .ui2t [style*="background: rgb(18, 21, 13)"],.ui2t [style*="background-color: rgb(18, 21, 13)"]{background:#08100b!important}
     .ui2t [style*="background: rgb(198, 212, 106)"],.ui2t [style*="background-color: rgb(198, 212, 106)"]{background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.04) 50%,rgba(0,0,0,.1)),linear-gradient(#d9b44a,#b08a22)!important;color:#0a0a05!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)!important}
-    .ui2t [style*="rgba(198, 212, 106"]{border-color:rgba(233,191,86,.35)}
+    .ui2t [style*="rgba(198, 212, 106"]{border-color:rgba(207,209,58,.35)}
     .ui2on .scroll-panel{padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 12px;background:radial-gradient(120% 60% at 50% 0%,#0b1a10 0%,#08100b 40%,#020a05 100%)}
     .ui2-range{-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;background:#2a3a2c;outline:none}
-    .ui2-range::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#e9bf56;border:2px solid #f6f4e9}
+    .ui2-range::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#cfd13a;border:2px solid #f6f4e9}
     .ui2t .brk-w{background-image:none!important;border-radius:16px;border-color:#1d2c20!important}`:""}
     @media(min-width:600px){.widget-grid{grid-template-columns:1fr 1fr 1fr 1fr!important}}
   `}</style>
@@ -2658,7 +2666,7 @@ export default function App(){
               <div style={{...p2card,...(bleConnected?p2gold:{}),padding:"12px 14px"}}>
                 <div style={{display:"flex",alignItems:"center",gap:12}}>
                   <div style={{width:46,height:46,borderRadius:14,border:`1px solid ${bleConnected?"#7d6a2c":"#2a3a2d"}`,background:"#0c1510",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
-                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={bleConnected?"#e9bf56":"#8fa08f"} strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="2"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/></svg>
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={bleConnected?"#cfd13a":"#8fa08f"} strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="2"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/></svg>
                   </div>
                   <div style={{flex:1,minWidth:0}}>
                     <div style={{fontWeight:700,fontSize:15}}>{t("Calypso · anemometro")}</div>
@@ -2673,7 +2681,7 @@ export default function App(){
               <div style={{...p2card,...(visorOn?p2gold:{}),padding:"12px 14px"}}>
                 <div style={{display:"flex",alignItems:"center",gap:12}}>
                   <div style={{width:46,height:46,borderRadius:14,border:`1px solid ${visorOn?"#7d6a2c":"#2a3a2d"}`,background:"#0c1510",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
-                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={visorOn?"#e9bf56":"#8fa08f"} strokeWidth="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></svg>
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={visorOn?"#cfd13a":"#8fa08f"} strokeWidth="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></svg>
                   </div>
                   <div style={{flex:1,minWidth:0}}>
                     <div style={{fontWeight:700,fontSize:15}}>{t("Vision · visore")}</div>

@@ -195,7 +195,7 @@ export default function Capture({info,onClose}){
             <div style={{...GL,padding:"10px 12px",opacity:ui.op}}><div style={LBP}>Ultimo colpo</div>
               <div style={{font:"700 15px Inter,sans-serif",marginTop:5}}>{last?`${secs(base(last))} s`:"—"}</div>
               <div style={{font:"500 12px Inter,sans-serif",color:"#b9c2b4",marginTop:2}}>Best Δ {best==null?"—":secs(best)}</div></div>
-            <div style={{...GL,padding:"8px 12px",opacity:ui.op}}><div style={LBP}>Alzo / Deriva</div><div style={{font:"700 14px Inter,sans-serif",marginTop:4,color:"#e9bf56"}}>{elev(I.dropMoa,I.unit)} <span style={{color:"#fff"}}>{wind(I.windMoa,I.unit)}</span></div></div>
+            <div style={{...GL,padding:"8px 12px",opacity:ui.op}}><div style={LBP}>Alzo / Deriva</div><div style={{font:"700 14px Inter,sans-serif",marginTop:4,color:"#cfd13a"}}>{elev(I.dropMoa,I.unit)} <span style={{color:"#fff"}}>{wind(I.windMoa,I.unit)}</span></div></div>
           </div>
           {note&&<div style={{position:"absolute",left:12,right:12,top:150,textAlign:"center",color:AMB,font:"700 13px Inter,sans-serif"}}>{note}</div>}
           {msg&&<div style={{position:"absolute",left:12,right:12,top:170,textAlign:"center",color:AMB,font:"500 13px Inter,sans-serif"}}>{msg}</div>}

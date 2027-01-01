@@ -7,7 +7,7 @@ import { t, speechLocale } from "./i18n.js"
 const KEY_TRACES = "vega_traces_v1"
 const mono = "'Share Tech Mono',monospace"
 const U2 = FEATURES.ui2
-const C = U2 ? { line:"#3d5a3a", ring:"#1d2c20", dim:"#8fa08f", sand:"#f6f4e9", olive:"#e9bf56", cyn:"#7fc8c0", amb:"#e9bf56", red:"#e5443a" } : { line:"#5c6540", ring:"#3a4228", dim:"#9aa07a", sand:"#dccfa6", olive:"#c6d46a", cyn:"#00d4ff", amb:"#ffaa00", red:"#ff5a4a" }
+const C = U2 ? { line:"#3d5a3a", ring:"#1d2c20", dim:"#8fa08f", sand:"#f6f4e9", olive:"#cfd13a", cyn:"#7fc8c0", amb:"#cfd13a", red:"#e5443a" } : { line:"#5c6540", ring:"#3a4228", dim:"#9aa07a", sand:"#dccfa6", olive:"#c6d46a", cyn:"#00d4ff", amb:"#ffaa00", red:"#ff5a4a" }
 const btn = { height:44, padding:"0 14px", border:"1px solid #4a5535", background:"transparent", color:C.sand, fontFamily:mono, fontSize:14, cursor:"pointer" }
 const on = { ...btn, background:C.olive, borderColor:C.olive, color:U2?"#0a0a05":"#12150d", fontWeight:700 }
 
