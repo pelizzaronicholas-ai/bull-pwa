@@ -653,18 +653,19 @@ export default function App(){
   // activePanel: null | "solver" | "wind" | "stage" | "timer" | "profile_edit"
   const [mainTab, setMainTab] = useState("home")
   const [activePanel, setActivePanel] = useState(null)
-  // Modalità braccio: scelta dell'utente (Setup). Nelle build senza ARM non esiste. Con ?arm=1 parte accesa (prove).
+  // Le 5 pagine nuove (HOME, STAGE, VENTO, MAPPA, SQUADRA) sono l'app normale in tutte le build ARM.
+  // "Modalità braccio" (Setup) = solo telefono in orizzontale: scelta dell'utente, con ?arm=1 parte accesa (prove).
   const [armMode, setArmModeS] = useState(()=>{ if(!FEATURES.arm) return false; try{ const v = localStorage.getItem("bull_arm_on"); if(v!==null) return v==="1" }catch(e){} return new URLSearchParams(location.search).get("arm")==="1" })
-  const ARM = FEATURES.arm && armMode
+  const ARM = FEATURES.arm
   const Home2 = FEATURES.ui2 ? (ARM ? Home2Arm : Home2Classic) : null
-  const setArmMode = v=>{ setArmModeS(v); try{ localStorage.setItem("bull_arm_on", v?"1":"0") }catch(e){}; if(!v) setMainTab(m=>ARM_PAGES.includes(m)?"home":m) }
-  // Orientamento: in modalità braccio lo schermo resta in orizzontale (plugin nativo; assente sul web = nessun blocco)
+  const setArmMode = v=>{ setArmModeS(v); try{ localStorage.setItem("bull_arm_on", v?"1":"0") }catch(e){} }
+  // Orientamento (solo app nativa): modalità braccio = orizzontale, altrimenti verticale
   useEffect(()=>{
     if(!FEATURES.arm || !IS_NATIVE) return
     let dead = false
-    import("@capacitor/screen-orientation").then(m=>{ if(dead) return; return ARM ? m.ScreenOrientation.lock({orientation:"landscape"}) : m.ScreenOrientation.unlock() }).catch(()=>{})
+    import("@capacitor/screen-orientation").then(m=>{ if(dead) return; return m.ScreenOrientation.lock({orientation: armMode?"landscape":"portrait"}) }).catch(()=>{})
     return ()=>{ dead = true }
-  },[ARM])
+  },[armMode])
   const activePanelRef = useRef(null); activePanelRef.current = activePanel
 
   const goHome = useCallback(()=>{setMainTab("home");setActivePanel(null)},[])
@@ -986,9 +987,10 @@ export default function App(){
   useEffect(()=>{ try{ localStorage.setItem("bull_map_pts_v1", JSON.stringify(armPts)) }catch(e){} }, [armPts])
   const [armGps, setArmGps] = useState(null)
   useEffect(()=>{
-    if(!ARM || mainTab!=="mappa" || typeof navigator==="undefined" || !navigator.geolocation) return
-    const id = navigator.geolocation.watchPosition(p=>setArmGps({lat:p.coords.latitude,lon:p.coords.longitude}), ()=>{}, { enableHighAccuracy:true, maximumAge:2000, timeout:15000 })
-    return ()=>navigator.geolocation.clearWatch(id)
+    if(!ARM || mainTab!=="mappa" || typeof navigator==="undefined" || typeof navigator.geolocation?.watchPosition!=="function") return
+    let id
+    try{ id = navigator.geolocation.watchPosition(p=>setArmGps({lat:p.coords.latitude,lon:p.coords.longitude}), ()=>{}, { enableHighAccuracy:true, maximumAge:2000, timeout:15000 }) }catch(e){ return }
+    return ()=>{ try{ navigator.geolocation.clearWatch?.(id) }catch(e){} }
   }, [mainTab])
   const [bleError,     setBleError]     = useState("")
   const bleDevRef  = useRef(null)

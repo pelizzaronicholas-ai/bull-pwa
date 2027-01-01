@@ -52,7 +52,7 @@ export default function Setup({h}){
         </div>
         {armCap&&<div style={{...card,padding:"14px",marginBottom:10,display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
           <div><div style={{font:"700 13px "+FONT,letterSpacing:".06em",textTransform:"uppercase"}}>{t("Modalità braccio")}</div>
-            <div style={{font:"500 13px "+FONT,color:C.label,marginTop:3}}>{t("Schermo in orizzontale con STAGE, VENTO, MAPPA, SQUADRA")}</div></div>
+            <div style={{font:"500 13px "+FONT,color:C.label,marginTop:3}}>{t("Telefono in orizzontale, per l'uso sul braccio")}</div></div>
           <Toggle on={!!armMode} onChange={setArmMode}/>
         </div>}
         <div style={{...card,padding:"12px 14px",marginBottom:10,display:"flex",alignItems:"center",gap:14}}>
