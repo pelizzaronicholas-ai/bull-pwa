@@ -1321,7 +1321,7 @@ export default function App(){
   const edgeCant = devCant
   // ── IMU interna del telefono: cant (gamma) per il ring quando Watch/Visore non sono collegati ──
   useEffect(()=>{
-    if(!FEATURES.ui2||typeof window==="undefined"||typeof DeviceOrientationEvent==="undefined")return
+    if(!FEATURES.ui2||!IS_NATIVE||typeof window==="undefined"||typeof DeviceOrientationEvent==="undefined")return   // ring CANT solo nell'app iOS (non nella PWA web)
     let on=false, nativeOk=false, dead=false
     startPhoneMotion(c=>setPhoneCant(c)).then(ok=>{ nativeOk=ok })   // iOS nativo: CoreMotion; se non disponibile resta il fallback web
     const h=e=>{ if(nativeOk||e.gamma==null)return; const o=window.screen?.orientation?.angle||0; if(o!==0&&o!==180)return; setPhoneCant(Math.round((o===180?-e.gamma:e.gamma)*10)/10) }
@@ -4179,7 +4179,7 @@ export default function App(){
     </nav>
     {FEATURES.ui2&&!home2On&&!profili2Props&&!(mainTab==="session"&&sessMode==="capture"&&!activePanel)&&<TabBar2 active={activePanel?"home":mainTab} goTab={ui2Goto} hasSession={FEATURES.session} t={t}/>}
     </>}
-    {FEATURES.ui2&&!(mainTab==="session"&&sessMode==="capture"&&!activePanel)&&<EdgeBubble active={!devOn} cant={phoneCant}/>}
+    {FEATURES.ui2&&IS_NATIVE&&!(mainTab==="session"&&sessMode==="capture"&&!activePanel)&&<EdgeBubble active={!devOn} cant={phoneCant}/>}
     {FEATURES.ui2&&bright<1&&<div style={{position:"fixed",inset:0,background:"#000",opacity:1-bright,pointerEvents:"none",zIndex:9000}}/>}
   </div>
 </>
