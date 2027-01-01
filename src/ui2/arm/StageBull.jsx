@@ -1,12 +1,14 @@
-import React, { useRef, useEffect } from "react"
+import React, { useRef, useEffect, useState, useLayoutEffect } from "react"
 import "../fonts.css"
 import { C, FONT } from "../tokens.js"
 import { Logo, IcChevR, IcWind } from "../icons.jsx"
 import { card, goldGlow } from "../Page.jsx"
 import { useLandscape } from "./useOrient.js"
 import { Dial, windWord, useSwipe, sand } from "./armShared.jsx"
+import StageEditor from "./StageEditor.jsx"
 
 // STAGE nuova (mockup 1/1/2027), verticale e orizzontale. Stessi dati di Home/Stage: cambia solo la presentazione.
+const navB = {height:28,minWidth:28,borderRadius:8,border:"1px solid #8f9328",background:"transparent",color:"#cfd13a",font:"700 13px Inter,sans-serif",cursor:"pointer",padding:0}
 const lab = {font:"600 11px "+FONT,letterSpacing:".12em",color:C.label,textTransform:"uppercase"}
 
 const PAGES = [["stage","STAGE"],["vento","VENTO"],["mappa","MAPPA"],["squadra","SQUADRA"]]
@@ -61,9 +63,9 @@ export function ArmBar({active, go, land, icons=true}){
 }
 
 // righe bersaglio: T1 150 m, selezionato evidenziato, pallini colpi
-function TargetRow({tg, on, land, onClick}){
+function TargetRow({tg, on, land, onClick, many, rowH}){
   return (
-    <button onClick={onClick} style={{flex:1,minHeight:0,display:"flex",alignItems:"center",gap:land?12:14,padding:land?"0 12px 0 8px":"0 14px 0 10px",cursor:"pointer",textAlign:"left",
+    <button onClick={onClick} style={{flex:many?"0 0 auto":1,height:many&&rowH?rowH:undefined,minHeight:many?(rowH||50):0,display:"flex",alignItems:"center",gap:land?12:14,padding:land?"0 12px 0 8px":"0 14px 0 10px",cursor:"pointer",textAlign:"left",
       borderRadius:12,border:on?`1px solid #8f9328`:"1px solid transparent",
       background:on?"linear-gradient(90deg,rgba(207,209,58,.2),rgba(207,209,58,.08))":"transparent",
       boxShadow:on?"0 0 14px rgba(207,209,58,.22), inset 0 0 18px rgba(207,209,58,.08)":"none",color:C.white}}>
@@ -82,8 +84,9 @@ function TargetRow({tg, on, land, onClick}){
 
 export default function StageBull({h}){
   const { t, fmtN, unit, targets, selIdx, onSelect, stageName, drop, windC, wind, windAngle, windLabelUnit,
-    caliber, rifleName, bulletLine, bcModel, bcVal, onOpen, goPage } = h
+    caliber, rifleName, bulletLine, bcModel, bcVal, onOpen, goPage, garaInfo, garaLocked, onGaraStep, garaDraft, onSaveGara, onDeleteGara, toUnit, toM, unitLbl } = h
   const land = useLandscape()
+  const [ed, setEd] = useState(false)
   const sw = useSwipe(()=>goPage("vento"), ()=>goPage("home"))
   const uLbl = unit==="MOA"?"MOA":"MRAD"
   const up = drop==null || drop>=0
@@ -91,6 +94,11 @@ export default function StageBull({h}){
   const wbar = windC==null?0:Math.min(1,Math.abs(windC)/(unit==="MOA"?20:6))
   const big = land ? 58 : 60
   const listRef = useRef(null)
+  // in orizzontale le righe restano della dimensione di sempre: 5 visibili, le altre si scorrono con lo slide verso il basso
+  const [lh, setLh] = useState(0)
+  useLayoutEffect(()=>{ const el = listRef.current; if(!el) return; const m = ()=>setLh(el.clientHeight); m()
+    const ro = typeof ResizeObserver!=="undefined" ? new ResizeObserver(m) : null; ro&&ro.observe(el); return ()=>ro&&ro.disconnect() },[land, targets.length>5])
+  const rowH = lh ? Math.max(34, Math.floor((lh-4*4-8)/5)) : 0
   useEffect(()=>{ // la riga selezionata resta visibile se ci sono piu' di tre bersagli
     const el = listRef.current?.children[selIdx]
     el?.scrollIntoView?.({block:"nearest"})
@@ -98,13 +106,23 @@ export default function StageBull({h}){
 
   const stageCard = (
     <div style={{...card,flex:land?1:"none",padding:land?"8px 8px":"8px 10px 8px",display:"flex",flexDirection:"column",minHeight:0,minWidth:0}}>
-      <button onClick={()=>onOpen("stage")} aria-label={t("Gestisci stage")} style={{background:"none",border:"none",padding:"0 4px 4px",display:"flex",alignItems:"center",gap:8,cursor:"pointer",color:C.gold}}>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:6,paddingBottom:4}}>
+      <button onClick={()=>onOpen("stage")} aria-label={t("Gestisci stage")} style={{background:"none",border:"none",padding:"0 4px",display:"flex",alignItems:"center",gap:8,cursor:"pointer",color:C.gold}}>
         <IcStageStand/><span style={{...lab,color:"#cfd8cf",letterSpacing:".1em"}}>{t("Stage")}</span>
       </button>
-      <div ref={listRef} style={{flex:1,minHeight:0,display:"flex",flexDirection:"column",gap:land?4:2,overflowY:"auto",height:land?undefined:150}} data-noswipe={targets.length>3?"1":undefined}>
+        <div data-noswipe="1" style={{display:"flex",alignItems:"center",gap:4,flexShrink:0}}>
+          {garaInfo&&<>
+            <button onClick={()=>onGaraStep(-1)} disabled={garaLocked} aria-label={t("Stage precedente")} style={navB}>‹</button>
+            <span style={{font:"700 12px "+FONT,color:C.white,minWidth:34,textAlign:"center"}}>{garaInfo.idx+1}/{garaInfo.n}</span>
+            <button onClick={()=>onGaraStep(1)} disabled={garaLocked} aria-label={t("Stage successivo")} style={navB}>›</button>
+          </>}
+          <button onClick={()=>setEd(true)} style={{...navB,width:"auto",padding:"0 10px",letterSpacing:".06em"}}>{garaInfo?t("GARA"):t("CREA GARA")}</button>
+        </div>
+      </div>
+      <div ref={listRef} style={{flex:land?1:"0 0 150px",minHeight:0,display:"flex",flexDirection:"column",gap:land?4:2,overflowY:"auto",height:land?undefined:150}} data-noswipe={(land?targets.length>5:targets.length>3)?"1":undefined}>
         {targets.length===0
           ? <div style={{font:"500 13px "+FONT,color:C.label,padding:"10px 6px"}}>{t("Nessuno stage")}</div>
-          : targets.map((tg,i)=>(<TargetRow key={i} tg={tg} on={i===selIdx} land={land} onClick={()=>onSelect(i)}/>))}
+          : targets.map((tg,i)=>(<TargetRow key={i} tg={tg} on={i===selIdx} land={land} many={land?targets.length>5:targets.length>3} rowH={land?rowH:0} onClick={()=>onSelect(i)}/>))}
       </div>
     </div>
   )
@@ -209,6 +227,7 @@ export default function StageBull({h}){
         </div>
       )}
       <ArmBar active="stage" go={goPage} land={land}/>
+      {ed&&<StageEditor t={t} land={land} initial={garaDraft} toUnit={toUnit} toM={toM} unitLbl={unitLbl} onSave={onSaveGara} onDelete={onDeleteGara} onClose={()=>setEd(false)}/>}
     </div>
   )
 }

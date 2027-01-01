@@ -905,9 +905,10 @@ export default function App(){
   const [camPreview,   setCamPreview]   = useState(null)
   const [stageMsg,     setStageMsg]     = useState("")
   // Gara (competizione multi-stage)
-  const [gara,         setGara]         = useState(null) // {id,name,stages:[],currentIdx:0}
+  const [gara,         setGara]         = useState(()=>{ if(!ARM) return null; try{ const g=JSON.parse(localStorage.getItem("bull_gara_v1")||"null"); return g&&Array.isArray(g.stages)&&g.stages.length?g:null }catch(e){ return null } }) // {id,name,stages:[],currentIdx:0}
   const [garaActive,   setGaraActive]   = useState(false)
-  const garaRef = useRef(null)
+  const garaRef = useRef(gara)
+  useEffect(()=>{ if(!ARM) return; try{ if(gara) localStorage.setItem("bull_gara_v1", JSON.stringify(gara)); else localStorage.removeItem("bull_gara_v1") }catch(e){} },[gara])
   const stageRef       = useRef(null)
   const stageActiveRef = useRef(false)
   const tgtIdxRef      = useRef(0)
@@ -1944,7 +1945,7 @@ export default function App(){
     onDel:p=>{setProfiles(prev=>prev.filter(x=>x.id!==p.id));if(activeProfileId===p.id)setActiveProfileId(null)},
     canNew:profiles.length<10, goTab:ui2Goto, hasSession:FEATURES.session&&!ARM } : null
   const [stageSelId, setStageSelId] = useState(null)
-  const stage2Sel = currentStage || stages.find(x=>x.id===stageSelId) || stages[0]
+  const stage2Sel = currentStage || (ARM&&gara?gara.stages[Math.min(gara.currentIdx,gara.stages.length-1)]:null) || stages.find(x=>x.id===stageSelId) || stages[0]
   const stage2On = !!Stage2 && mainTab==="home" && activePanel==="stage"
   const stage2Props = stage2On ? {
     t, stages, onSel:setStageSelId, stage:stage2Sel,
@@ -1978,6 +1979,21 @@ export default function App(){
       bcModel: r?.model||activeProfile?.bcModel||bcModel, bcVal: r?.bcUsed??0,
       onOpen:p=>{ if(p==="profiles"){setMainTab("profiles");setActivePanel(null)} else {setMainTab("home");setActivePanel(p)} },
       goPage: armGo,
+      // gara: fino a 12 stage x 20 bersagli
+      garaInfo: gara?{ idx:Math.min(gara.currentIdx,gara.stages.length-1), n:gara.stages.length }:null, garaLocked: stageActive||stagePending,
+      garaDraft: gara?{ name:gara.name, stages:gara.stages }:null,
+      toUnit:m=>U.dist(m,units), toM:v=>U.toM(v,units), unitLbl:U.distL(units),
+      onGaraStep:dir=>{ const g=garaRef.current; if(!g||stageActive||stagePending) return
+        const i=(g.currentIdx+dir+g.stages.length)%g.stages.length, ng={...g,currentIdx:i}
+        garaRef.current=ng; setGara(ng); setStageSelId(g.stages[i].id); setArmSel(0) },
+      onSaveGara:d=>{ const base=Date.now()
+        const ns=d.stages.map((s,i)=>({id:base+i,name:s.name,desc:t("{0} bersagli",s.targets.length),par:s.par,targets:s.targets.map((x,j)=>({id:j+1,dist:x.dist,shots:x.shots,pos:"Prono",type:"circle"}))}))
+        const old=new Set((garaRef.current?.stages||[]).map(s=>s.id))
+        setStages(prev=>[...prev.filter(x=>!old.has(x.id)),...ns])
+        const g={id:base,name:d.name,stages:ns,currentIdx:0}
+        garaRef.current=g; setGara(g); setGaraActive(false); setStageSelId(ns[0].id); setArmSel(0) },
+      onDeleteGara:()=>{ const old=new Set((garaRef.current?.stages||[]).map(s=>s.id))
+        setStages(prev=>prev.filter(x=>!old.has(x.id))); garaRef.current=null; setGara(null); setGaraActive(false); setStageSelId(null); setArmSel(0) },
     }
   })() : null
   const ventoBullProps = (armPageOn && mainTab==="vento") ? (()=>{
