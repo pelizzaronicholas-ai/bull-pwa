@@ -21,6 +21,7 @@ const Stage2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Stage.jsx")) : null
 const StageBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/StageBull.jsx")) : null
 const VentoBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/VentoBull.jsx")) : null
 import useSquad from "./ui2/arm/useSquad.js"
+import useCompass from "./ui2/arm/useCompass.js"
 import { watchExtras } from "./native/watchState.js"
 import ArmBoundary from "./ui2/arm/ArmBoundary.jsx"
 const MapBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/MapBull.jsx")) : null
@@ -995,11 +996,12 @@ export default function App(){
   const [armGps, setArmGps] = useState(null)
   const [squadShare, setSquadShare] = useState(()=>{ try{ return localStorage.getItem("bull_squad_share")==="1" }catch(e){ return false } })
   useEffect(()=>{ try{ localStorage.setItem("bull_squad_share", squadShare?"1":"0") }catch(e){} }, [squadShare])
-  const squad = useSquad({ on:ARM, gps:armGps, share:squadShare })
+  const compass = useCompass(ARM && (squadShare || mainTab==="squadra"))
+  const squad = useSquad({ on:ARM, gps:armGps, share:squadShare, getHeading:compass.get, fast:mainTab==="squadra"||mainTab==="mappa" })
   useEffect(()=>{
     if(!ARM || !(mainTab==="mappa"||mainTab==="squadra"||squadShare) || typeof navigator==="undefined" || typeof navigator.geolocation?.watchPosition!=="function") return
     let id
-    try{ id = navigator.geolocation.watchPosition(p=>setArmGps({lat:p.coords.latitude,lon:p.coords.longitude}), ()=>{}, { enableHighAccuracy:true, maximumAge:2000, timeout:15000 }) }catch(e){ return }
+    try{ id = navigator.geolocation.watchPosition(p=>{ const c=p.coords; setArmGps({lat:c.latitude,lon:c.longitude,acc:c.accuracy,spd:(c.speed!=null&&c.speed>=0)?c.speed:null,course:(c.heading!=null&&c.heading>=0)?c.heading:null,at:Date.now()}) }, ()=>{}, { enableHighAccuracy:true, maximumAge:0, timeout:15000 }) }catch(e){ return }
     return ()=>{ try{ navigator.geolocation.clearWatch?.(id) }catch(e){} }
   }, [mainTab, squadShare])
   const [bleError,     setBleError]     = useState("")
@@ -2025,7 +2027,7 @@ export default function App(){
     }
   })() : null
   const mapBullProps = (armPageOn && mainTab==="mappa") ? { t, goPage:armGo, gps:armGps, points:armPts, onPoints:setArmPts, mates:squad.members.filter(m=>m.pos).map(m=>({name:m.name,lat:m.pos.lat,lon:m.pos.lon})) } : null
-  const squadBullProps = (armPageOn && mainTab==="squadra") ? { t, goPage:armGo, squad, gps:armGps, share:squadShare, onShare:setSquadShare } : null
+  const squadBullProps = (armPageOn && mainTab==="squadra") ? { t, goPage:armGo, squad, gps:armGps, share:squadShare, onShare:v=>{ if(v) compass.enable(); setSquadShare(v) }, onCompass:compass.enable } : null
   const armSoonProps = (armPageOn && mainTab!=="stage" && mainTab!=="vento" && mainTab!=="mappa" && mainTab!=="squadra") ? { page:mainTab, goPage:armGo, t } : null
   const setup2Props = (!!Setup2&&ui2Setup) ? {
     t, fmtN:ui2Fmt, unit, setUnit, units, setUnits, keepAwake, setKeepAwake, bright, setBright,
@@ -4276,7 +4278,8 @@ export default function App(){
     </nav>
     {FEATURES.ui2&&!home2On&&!profili2Props&&!(mainTab==="session"&&sessMode==="capture"&&!activePanel)&&<TabBar2 active={activePanel?"home":mainTab} goTab={ui2Goto} hasSession={FEATURES.session&&!ARM} t={t}/>}
     </>}
-    {FEATURES.ui2&&IS_NATIVE&&!(mainTab==="session"&&sessMode==="capture"&&!activePanel)&&<EdgeBubble active={!devOn} cant={phoneCant}/>}
+    {/* Modalita braccio: niente pillola CANT ne' bordo colorato (decisione 2 gen 2027); fuori da ARM resta come prima */}
+    {FEATURES.ui2&&IS_NATIVE&&!ARM&&!(mainTab==="session"&&sessMode==="capture"&&!activePanel)&&<EdgeBubble active={!devOn} cant={phoneCant}/>}
     {FEATURES.ui2&&bright<1&&<div style={{position:"fixed",inset:0,background:"#000",opacity:1-bright,pointerEvents:"none",zIndex:9000}}/>}
   </div>
 </>

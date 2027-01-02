@@ -203,7 +203,8 @@ public class VegaSquadPlugin: CAPPlugin, CAPBridgedPlugin, MCSessionDelegate, MC
     // json: stringa JSON gia' pronta, inviata a tutti i membri connessi
     @objc func send(_ call: CAPPluginCall) {
         guard let s = session, !s.connectedPeers.isEmpty, let str = call.getString("json"), let d = str.data(using: .utf8) else { call.resolve(); return }
-        try? s.send(d, toPeers: s.connectedPeers, with: .reliable)
+        let unrel = (call.getString("mode") ?? "") == "unreliable"   // posizioni: meno ritardo, un pacchetto perso non blocca i successivi
+        try? s.send(d, toPeers: s.connectedPeers, with: unrel ? .unreliable : .reliable)
         call.resolve()
     }
 
