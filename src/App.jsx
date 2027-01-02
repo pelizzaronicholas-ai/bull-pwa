@@ -1001,7 +1001,7 @@ export default function App(){
   useEffect(()=>{
     if(!ARM || !(mainTab==="mappa"||mainTab==="squadra"||squadShare) || typeof navigator==="undefined" || typeof navigator.geolocation?.watchPosition!=="function") return
     let id
-    try{ id = navigator.geolocation.watchPosition(p=>{ const c=p.coords; setArmGps({lat:c.latitude,lon:c.longitude,acc:c.accuracy,spd:(c.speed!=null&&c.speed>=0)?c.speed:null,course:(c.heading!=null&&c.heading>=0)?c.heading:null,at:Date.now()}) }, ()=>{}, { enableHighAccuracy:true, maximumAge:0, timeout:15000 }) }catch(e){ return }
+    try{ id = navigator.geolocation.watchPosition(p=>{ const c=p.coords; setArmGps({lat:c.latitude,lon:c.longitude,acc:c.accuracy,spd:(c.speed!=null&&c.speed>=0)?c.speed:null,course:(c.heading!=null&&c.heading>=0)?c.heading:null,at:(p.timestamp&&Math.abs(Date.now()-p.timestamp)<60000)?p.timestamp:Date.now()}) }, ()=>{}, { enableHighAccuracy:true, maximumAge:0, timeout:15000 }) }catch(e){ return }
     return ()=>{ try{ navigator.geolocation.clearWatch?.(id) }catch(e){} }
   }, [mainTab, squadShare])
   const [bleError,     setBleError]     = useState("")

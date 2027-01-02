@@ -38,3 +38,11 @@ test("lerpAngle per il percorso piu' corto", () => {
   const v = lerpAngle(350,10,0.5); assert.ok(Math.abs(v)<1e-9 || Math.abs(v-360)<1e-9)
   assert.equal(lerpAngle(null,40,0.3),40)
 })
+
+test("scala minima 5 m: il primo anello al passo piu' stretto e' a 5 m", () => {
+  assert.equal(ZOOM_STEPS[0], 0.01); assert.ok(Math.abs(radScale(5, ZOOM_STEPS[0])-0.33)<1e-9)
+  assert.equal(ZOOM_STEPS[ZOOM_DEFAULT], 1)
+})
+test("posPacket: eta' del fix", () => {
+  const o = JSON.parse(posPacket({lat:45,lon:12,at:Date.now()-800}, null, null)); assert.ok(o.fa>=800 && o.fa<1500)
+})

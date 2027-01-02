@@ -1,8 +1,8 @@
 // Logica pura di SQUADRA (testata in squadMath.test.mjs): zoom radar, direzione, estrapolazione, pacchetto posizione.
 
 // Passi di zoom del radar: k moltiplica le distanze degli anelli (1 = anelli 500 m / 1 km / 2 km, come da mockup).
-export const ZOOM_STEPS = [0.05, 0.1, 0.2, 0.5, 1, 2, 4]
-export const ZOOM_DEFAULT = 4   // indice di k=1
+export const ZOOM_STEPS = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 4]   // k=0.01: anelli 5 / 10 / 20 m
+export const ZOOM_DEFAULT = 6   // indice di k=1
 export const clampZoom = i => Math.max(0, Math.min(ZOOM_STEPS.length-1, Math.round(i)))
 
 // distanza (m) -> frazione del raggio del radar; con k<1 si "entra" nella mappa
@@ -28,6 +28,7 @@ export function posPacket(g, hdg, src){
   if(Number.isFinite(g.acc)) o.acc = Math.round(g.acc)
   if(Number.isFinite(g.spd)) o.spd = +g.spd.toFixed(1)
   if(Number.isFinite(g.course)) o.crs = Math.round(g.course)
+  if(Number.isFinite(g.at)) o.fa = Math.max(0, Date.now()-g.at)   // eta' del fix GPS al momento dell'invio (ms)
   if(hdg!=null){ o.hdg = Math.round(hdg); o.hs = src }
   return JSON.stringify(o)
 }

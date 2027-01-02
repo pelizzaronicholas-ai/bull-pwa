@@ -134,6 +134,67 @@ public class VegaSquadPlugin: CAPPlugin, CAPBridgedPlugin, MCSessionDelegate, MC
     private var trusted: [String: String] = [:]   // nome -> hash del codice di quel membro
     private var myHash = ""
 
+    // --- Riconnessione automatica (r17) ---
+    // Prima: dopo una caduta NESSUNO reinvitava (l'invito partiva solo in foundPeer, che non scatta di nuovo se il vicino e' ancora visibile),
+    // e tornando in primo piano la ricerca restava ferma. Ora un timer controlla ogni 3 s i membri fidati non collegati e li reinvita.
+    private var retryTimer: Timer?
+    private var activeObs: NSObjectProtocol?
+    private var connecting = Set<String>()
+    private var missingSince: [String: Date] = [:]
+    private var lastInvite: [String: Date] = [:]
+    private var lastRestart = Date()
+
+    private func sqLog(_ m: String) { emit("log", ["msg": m]) }
+
+    private func startRetry() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            self.retryTimer?.invalidate()
+            self.retryTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in self?.retryTick() }
+            if self.activeObs == nil {
+                self.activeObs = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+                    self?.restartDiscovery("app tornata attiva"); self?.retryTick()
+                }
+            }
+        }
+    }
+    private func stopRetry() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            self.retryTimer?.invalidate(); self.retryTimer = nil
+            if let o = self.activeObs { NotificationCenter.default.removeObserver(o); self.activeObs = nil }
+            self.connecting.removeAll(); self.missingSince.removeAll(); self.lastInvite.removeAll()
+        }
+    }
+    private func restartDiscovery(_ why: String) {
+        guard let adv = advertiser, let br = browser else { return }
+        adv.stopAdvertisingPeer(); br.stopBrowsingForPeers()
+        adv.startAdvertisingPeer(); br.startBrowsingForPeers()
+        lastRestart = Date(); sqLog("ricerca riavviata: " + why)
+    }
+    private func inviteTrusted(_ n: String, _ h: String, _ peer: MCPeerID) {
+        guard let br = browser, let s = session else { return }
+        if let t = lastInvite[n], Date().timeIntervalSince(t) < 12 { return }   // non tempestare chi non ha ancora accettato
+        lastInvite[n] = Date()
+        br.invitePeer(peer, to: s, withContext: ctx(to: h), timeout: 15)
+        sqLog("invito " + n)
+    }
+    private func retryTick() {
+        guard let s = session, let me = myPeer else { return }
+        let now = Date()
+        var anyMissing = false
+        for (n, h) in trusted {
+            if s.connectedPeers.contains(where: { $0.displayName == n }) { missingSince.removeValue(forKey: n); continue }
+            anyMissing = true
+            if missingSince[n] == nil { missingSince[n] = now }
+            if connecting.contains(n) { continue }
+            guard let peer = found[n] else { continue }
+            // il nome "minore" invita subito; l'altro interviene dopo 8 s se ancora non e' collegato
+            if me.displayName < n || now.timeIntervalSince(missingSince[n] ?? now) > 8 { inviteTrusted(n, h, peer) }
+        }
+        if anyMissing && now.timeIntervalSince(lastRestart) > 20 { restartDiscovery("membro non collegato") }
+    }
+
     // codice di 4 cifre -> hash (mai in chiaro in rete)
     private func hashOf(_ code: String) -> String {
         let d = SHA256.hash(data: Data(("vega-squad:" + code).utf8))
@@ -156,6 +217,7 @@ public class VegaSquadPlugin: CAPPlugin, CAPBridgedPlugin, MCSessionDelegate, MC
         advertiser?.stopAdvertisingPeer(); browser?.stopBrowsingForPeers(); session?.disconnect()
         advertiser = nil; browser = nil; session = nil; myPeer = nil
         found.removeAll(); pending.removeAll()
+        stopRetry()
     }
 
     @objc func start(_ call: CAPPluginCall) {
@@ -174,6 +236,7 @@ public class VegaSquadPlugin: CAPPlugin, CAPBridgedPlugin, MCSessionDelegate, MC
         adv.delegate = self; adv.startAdvertisingPeer(); advertiser = adv
         let br = MCNearbyServiceBrowser(peer: me, serviceType: serviceType)
         br.delegate = self; br.startBrowsingForPeers(); browser = br
+        lastRestart = Date(); startRetry()
         call.resolve(["ok": true])
     }
 
@@ -215,7 +278,7 @@ public class VegaSquadPlugin: CAPPlugin, CAPBridgedPlugin, MCSessionDelegate, MC
         emit("peerFound", ["name": n])
         // riconnessione automatica dei membri: invita solo il nome "minore" per evitare inviti incrociati
         if let h = trusted[n], let me = myPeer, me.displayName < n, let s = session, !s.connectedPeers.contains(peerID) {
-            browser.invitePeer(peerID, to: s, withContext: ctx(to: h), timeout: 30)
+            DispatchQueue.main.async { [weak self] in self?.inviteTrusted(n, h, peerID) }
         }
     }
     public func browser(_ browser: MCNearbyServiceBrowser, lostPeer peerID: MCPeerID) {
@@ -243,6 +306,16 @@ public class VegaSquadPlugin: CAPPlugin, CAPBridgedPlugin, MCSessionDelegate, MC
         default: st = "notConnected"
         }
         emit("state", ["name": peerID.displayName, "state": st])
+        let n = peerID.displayName
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            switch state {
+            case .connecting: self.connecting.insert(n)
+            case .connected: self.connecting.remove(n); self.missingSince.removeValue(forKey: n)
+            default: self.connecting.remove(n); self.lastInvite.removeValue(forKey: n)   // caduta: il prossimo controllo (<= 3 s) reinvita
+            }
+            self.sqLog(n + ": " + st)
+        }
     }
     public func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID) {
         if let str = String(data: data, encoding: .utf8) { emit("data", ["from": peerID.displayName, "json": str]) }

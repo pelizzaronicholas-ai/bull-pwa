@@ -17,6 +17,7 @@ export default function useSquad({ on, gps, share, getHeading, fast }){
   const [invites, setInvites] = useState([])  // inviti in arrivo da accettare
   const [links, setLinks] = useState({})      // nome -> connected | connecting | notConnected
   const [pos, setPos] = useState({})          // nome -> {lat,lon,ts}
+  const [diag, setDiag] = useState([])       // ultime righe di log del collegamento (si vedono toccando "membri")
   const [gen, setGen] = useState(0)           // cambia per riavviare la sessione (es. dopo la rimozione di un membro)
   const p = on ? plug() : null
   const [, tick] = useState(0)
@@ -48,7 +49,8 @@ export default function useSquad({ on, gps, share, getHeading, fast }){
       await add("invite", e=>{ if(membersRef.current.some(m=>m.name===e.name&&m.hash===e.me)) p.respond({name:e.name,accept:true}).catch(()=>{}); else setInvites(a=>a.some(x=>x.name===e.name)?a:[...a,{name:e.name,me:e.me}]) })
       await add("state", e=>{ setLinks(l=>({...l,[e.name]:e.state}))
         if(e.state==="connected" && shareRef.current){ const k = curPacket(); if(k) p.send({json:k.json, mode:"unreliable"}).catch(()=>{}) } })
-      await add("data", e=>{ try{ const m = JSON.parse(e.json); if(m&&m.t==="pos"&&isFinite(m.lat)&&isFinite(m.lon)) setPos(o=>({...o,[e.from]:{lat:+m.lat,lon:+m.lon,ts:m.ts||Date.now(),rt:Date.now(),acc:isFinite(m.acc)?+m.acc:null,spd:isFinite(m.spd)?+m.spd:null,crs:isFinite(m.crs)?+m.crs:null,hdg:isFinite(m.hdg)?+m.hdg:null,hs:m.hs||null}})) }catch(err){} })
+      await add("log", e=>setDiag(a=>[...a.slice(-5), new Date().toTimeString().slice(3,8)+" "+String(e.msg||"")]))
+      await add("data", e=>{ try{ const m = JSON.parse(e.json); if(m&&m.t==="pos"&&isFinite(m.lat)&&isFinite(m.lon)) setPos(o=>({...o,[e.from]:{lat:+m.lat,lon:+m.lon,ts:m.ts||Date.now(),rt:Date.now()-(isFinite(m.fa)?Math.min(5000,Math.max(0,+m.fa)):0),fa:isFinite(m.fa)?+m.fa:null,acc:isFinite(m.acc)?+m.acc:null,spd:isFinite(m.spd)?+m.spd:null,crs:isFinite(m.crs)?+m.crs:null,hdg:isFinite(m.hdg)?+m.hdg:null,hs:m.hs||null}})) }catch(err){} })
       if(dead) return
       try{ await p.start({ name, code, trusted:membersRef.current }) }catch(e){}
     })()
@@ -84,5 +86,5 @@ export default function useSquad({ on, gps, share, getHeading, fast }){
     return { name:n, link:links[n]||"notConnected", pos:fresh?{...q,lat:e.lat,lon:e.lon}:null, dist:d, bearing:d!=null?bearingTo(gps,e):null,
       hdg:fresh?q.hdg:null, acc:fresh?q.acc:null, age:fresh?Math.round((now-(q.rt||q.ts))/1000):null }
   })
-  return { available:!!p, name, code, setIdentity, members:list, peers:peers.filter(n=>!members.some(m=>m.name===n)), invites, addPeer, accept, reject, remove }
+  return { available:!!p, name, code, setIdentity, members:list, peers:peers.filter(n=>!members.some(m=>m.name===n)), invites, addPeer, accept, reject, remove, diag }
 }

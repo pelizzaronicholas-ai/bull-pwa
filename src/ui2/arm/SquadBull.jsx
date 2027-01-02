@@ -91,6 +91,7 @@ export default function SquadBull({ h }){
   const [addFor, setAddFor] = useState(null)   // nome del vicino per cui si sta inserendo il codice
   const [acode, setAcode] = useState("")
   const [aerr, setAerr] = useState("")
+  const [showDiag, setShowDiag] = useState(false)   // toccando "membri": ultime righe del collegamento (solo per prove)
   const canSet = !demo && draft.trim() && dcode.length===4 && (draft.trim()!==squad.name || dcode!==squad.code)
   const members = demo ? DEMO_MEMBERS.map(m=>({...m,link:"connected"})) : squad.members
   const radarMembers = members.filter(m=>m.dist!=null)
@@ -140,9 +141,10 @@ export default function SquadBull({ h }){
               : <button onClick={()=>{ setAddFor(n); setAcode(""); setAerr("") }} style={bt(false)}>{t("Aggiungi")}</button>}
           </div>))}
       </div>
+      {showDiag&&<div data-noswipe="1" style={{flexShrink:0,font:`500 10px ${FONT}`,color:"#8f9a80",lineHeight:1.35}}>{(squad.diag||[]).length?squad.diag.map((l,i)=><div key={i}>{l}</div>):"nessun evento"}</div>}
       <div style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",borderRadius:11,border:"1px solid rgba(207,209,58,.14)",background:"rgba(12,18,12,.9)",flexShrink:0}}>
         <span style={{width:8,height:8,borderRadius:"50%",background:members.some(m=>m.link==="connected")?C.gold:"#4a5545",flexShrink:0}}/>
-        <span style={{font:`600 13px ${FONT}`,letterSpacing:".06em",color:C.gold,flex:1}}>{members.filter(m=>m.link==="connected").length}/{members.length} {t("membri")}{demo&&<span style={{font:`500 10px ${FONT}`,color:"#8f9a80"}}> · DEMO</span>}</span>
+        <span onClick={()=>setShowDiag(v=>!v)} style={{font:`600 13px ${FONT}`,letterSpacing:".06em",color:C.gold,flex:1}}>{members.filter(m=>m.link==="connected").length}/{members.length} {t("membri")}{demo&&<span style={{font:`500 10px ${FONT}`,color:"#8f9a80"}}> · DEMO</span>}</span>
         <button onClick={()=>onShare(!share)} aria-pressed={share} style={bt(share)}>{share?t("Posizione condivisa"):t("Condividi posizione")}</button>
       </div>
     </div>
