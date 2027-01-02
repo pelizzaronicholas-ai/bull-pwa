@@ -1,4 +1,4 @@
-name: Deploy VEGA to GitHub Pages
+name: Deploy B.U.L.L. to GitHub Pages
 
 on:
   push:
@@ -32,6 +32,11 @@ jobs:
 
       - name: Build
         run: npm run build
+        env:
+          # stessa interfaccia della build iPhone (mockup approvati): nuova UI + modalita' Sessione + modalita' braccio
+          VITE_FEATURE_UI2: "1"
+          VITE_FEATURE_SESSION: "1"
+          VITE_FEATURE_ARM: "1"
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

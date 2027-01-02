@@ -1,15 +1,15 @@
 {
-  "name": "V.E.G.A — Ballistic AI",
-  "short_name": "VEGA",
-  "start_url": "/vega-pwa/",
-  "scope": "/vega-pwa/",
+  "name": "B.U.L.L. — Ballistic AI",
+  "short_name": "B.U.L.L.",
+  "start_url": "/bull-pwa/",
+  "scope": "/bull-pwa/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#12150d",
   "theme_color": "#12150d",
   "icons": [
-    {"src": "/vega-pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "/vega-pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "/vega-pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {"src": "/bull-pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/bull-pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/bull-pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ]
 }

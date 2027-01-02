@@ -22,7 +22,7 @@ const gear = i => ({ rifle:text(i.rifle), barrelIn:round(i.barrelIn,1), optic:te
 export function buildProfile(p, uid, date=new Date().toISOString()){
   return {
     v:1, type:"profile", uid, date:date.slice(0,10), profileId:text(p.id,20),
-    ...gear({ rifle:p.rifleName, barrelIn:p.barrelLengthIn, optic:p.scopeName }),
+    ...gear({ rifle:p.rifleName||p.rifle, barrelIn:p.barrelLengthIn, optic:p.scopeName }),
     scopeUnit:text(p.scopeUnit,6), clickValue:round(p.clickValue,3),
     ammo:text(p.ammoKey), bcModel:text(p.bcModel,10), bc:round(p.bcValue,4), mv:round(p.mvMs,1),
     scopeH:round(p.scopeHeightCm,1), zeroM:round(p.zeroM,0), twistCm:round(p.twistCm,2),
@@ -55,7 +55,7 @@ const newUid = () => globalThis.crypto?.randomUUID?.() ?? Date.now().toString(16
 function buildPoints(p, uid, pointInfo){
   return (p.truingPoints??[]).map(t=>buildRecord({
     uid, date:t.date||undefined, dist:t.dist, measuredMrad:t.measuredMrad??"", profileId:p.id,
-    rifle:p.rifleName, barrelIn:p.barrelLengthIn, optic:p.scopeName, ammo:p.ammoKey??"", bcModel:p.bcModel??"",
+    rifle:p.rifleName||p.rifle, barrelIn:p.barrelLengthIn, optic:p.scopeName, ammo:p.ammoKey??"", bcModel:p.bcModel??"",
     mv:p.mvMs, scopeH:p.scopeHeightCm, zeroM:p.zeroM, ...pointInfo(p,t),
   })).filter(Boolean)
 }

@@ -61,7 +61,7 @@ export default function Detail({id,info,onBack}){
   }
   const setOp=(v)=>{const n={...ui,op:v};setUi(n);saveUi(n)}
 
-  if(err)return <div style={{padding:16,color:"#ffb020",background:"#12150d",minHeight:"100%"}}>{err}<button style={{...BT,width:"100%",height:56,marginTop:16}} onClick={onBack}>‹ INDIETRO</button></div>
+  if(err)return <div style={{padding:16,color:AMB,background:"#12150d",minHeight:"100%"}}>{err}<button style={{...BT,width:"100%",height:56,marginTop:16}} onClick={onBack}>‹ INDIETRO</button></div>
   if(!meta)return <div style={{padding:16,color:"#9aa07a",background:"#12150d",minHeight:"100%"}}>Caricamento…</div>
 
   const shots=meta.shots, S=shots[sel]
@@ -92,7 +92,7 @@ export default function Detail({id,info,onBack}){
       <div onClick={e=>{const r=e.currentTarget.getBoundingClientRect();seek(((e.clientX-r.left)/r.width)*dur)}} style={{position:"relative",height:28,marginTop:-1,cursor:"pointer",background:"#12150d"}}>
         <div style={{position:"absolute",left:0,right:0,top:0,height:3,background:"#26301c"}}/>
         <div style={{position:"absolute",left:0,top:0,height:3,width:`${dur?Math.min(100,cur/dur*100):0}%`,background:GRN}}/>
-        {shots.map((s,i)=><div key={i} style={{position:"absolute",left:`${dur?s.t/dur*100:0}%`,top:0,width:3,height:i===sel?18:10,background:i===sel?"#ffb020":"#9a7a20"}}/>)}
+        {shots.map((s,i)=><div key={i} style={{position:"absolute",left:`${dur?s.t/dur*100:0}%`,top:0,width:3,height:i===sel?18:10,background:i===sel?AMB:"#6f7221"}}/>)}
       </div>
 
       {shots.length>0?<>

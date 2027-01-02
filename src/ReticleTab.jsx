@@ -1,13 +1,15 @@
 import { useState, useEffect, useRef } from "react"
+import { FEATURES } from "./config.js"
 import { LETTERS, setTarget, holdPoint, traceStats, applyImu, makeTrace } from "./reticle.js"
 import { parseDistances } from "./stageCard.js"
 import { t, speechLocale } from "./i18n.js"
 
 const KEY_TRACES = "vega_traces_v1"
 const mono = "'Share Tech Mono',monospace"
-const C = { line:"#5c6540", ring:"#3a4228", dim:"#9aa07a", sand:"#dccfa6", olive:"#c6d46a", cyn:"#00d4ff", amb:"#ffaa00", red:"#ff5a4a" }
+const U2 = FEATURES.ui2
+const C = U2 ? { line:"#3d5a3a", ring:"#1d2c20", dim:"#8fa08f", sand:"#f6f4e9", olive:"#cfd13a", cyn:"#7fc8c0", amb:"#cfd13a", red:"#e5443a" } : { line:"#5c6540", ring:"#3a4228", dim:"#9aa07a", sand:"#dccfa6", olive:"#c6d46a", cyn:"#00d4ff", amb:"#ffaa00", red:"#ff5a4a" }
 const btn = { height:44, padding:"0 14px", border:"1px solid #4a5535", background:"transparent", color:C.sand, fontFamily:mono, fontSize:14, cursor:"pointer" }
-const on = { ...btn, background:C.olive, borderColor:C.olive, color:"#12150d", fontWeight:700 }
+const on = { ...btn, background:C.olive, borderColor:C.olive, color:U2?"#0a0a05":"#12150d", fontWeight:700 }
 
 export const loadTraces = () => { try{ return JSON.parse(localStorage.getItem(KEY_TRACES)||"[]") }catch{ return [] } }
 export const saveTraces = list => { try{ localStorage.setItem(KEY_TRACES, JSON.stringify(list)) }catch{/* memoria piena */} }
@@ -41,7 +43,7 @@ function Grid({ full, step, unit, cy=170, h=340 }){
 }
 
 const Reticle = ({ label, h=340, children }) => (
-  <svg viewBox={`0 0 340 ${h}`} role="img" aria-label={label} style={{width:"100%",maxWidth:420,alignSelf:"center",background:"#0d0f09",border:"1px solid #38412a"}}>{children}</svg>
+  <svg viewBox={`0 0 340 ${h}`} role="img" aria-label={label} style={{width:"100%",maxWidth:420,alignSelf:"center",background:U2?"#07100a":"#0d0f09",border:U2?"1px solid #1d2c20":"1px solid #38412a",borderRadius:U2?16:0}}>{children}</svg>
 )
 
 function Holds({ rows, unit, selected, onSelect }){

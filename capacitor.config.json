@@ -1,6 +1,6 @@
 {
   "appId": "com.nicholaspelizzaro.vega",
-  "appName": "VEGA",
+  "appName": "B.U.L.L.",
   "webDir": "dist-native",
   "backgroundColor": "#12150d",
   "ios": {
@@ -9,6 +9,7 @@
       "@capacitor-community/bluetooth-le",
       "@capacitor/geolocation",
       "@capacitor/preferences",
+      "@capacitor/screen-orientation",
       "@capgo/capacitor-speech-recognition"
     ]
   }

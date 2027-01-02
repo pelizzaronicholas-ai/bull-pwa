@@ -27,6 +27,11 @@ export function createBluetooth(client){
         const noAck = !info.properties?.write && info.properties?.writeWithoutResponse
         return client[noAck?"writeWithoutResponse":"write"](deviceId, service, info.uuid, view)
       },
+      // scrittura senza risposta (veloce): solo se il dispositivo la offre
+      ...(info.properties?.writeWithoutResponse ? { writeValueWithoutResponse(data){
+        const view = ArrayBuffer.isView(data) ? new DataView(data.buffer, data.byteOffset, data.byteLength) : new DataView(data)
+        return client.writeWithoutResponse(deviceId, service, info.uuid, view)
+      } } : {}),
       readValue: () => client.read(deviceId, service, info.uuid),
     }
     return ch

@@ -10,17 +10,41 @@ import { buildCard, findSameStage } from "./stageCard.js"
 import { loadShare, saveShare, setConsent, addProfiles, syncShare } from "./share.js"
 import { DATA_URL, FEATURES } from "./config.js"
 // Modalità Sessione: caricata solo se il flag è acceso (altrimenti il codice non entra nemmeno nel bundle avviato)
+import "./ui2/fonts.css"
+import TabBar2 from "./ui2/TabBar.jsx"
+import EdgeBubble from "./ui2/EdgeBubble.jsx"
+import { startWatch, sendWatchState, startPhoneMotion } from "./native/watch.js"
+import bullLogoCompleto from "./brand/bull-logo-completo.svg"
+import { Head as Page2Head, Seg as Page2Seg, card as p2card, goldGlow as p2gold, lab as p2lab } from "./ui2/Page.jsx"
+const Profili2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Profili.jsx")) : null
+const Stage2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Stage.jsx")) : null
+const StageBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/StageBull.jsx")) : null
+const VentoBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/VentoBull.jsx")) : null
+import useSquad from "./ui2/arm/useSquad.js"
+import useCompass from "./ui2/arm/useCompass.js"
+import { watchExtras } from "./native/watchState.js"
+import ArmBoundary from "./ui2/arm/ArmBoundary.jsx"
+const MapBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/MapBull.jsx")) : null
+const SquadBull = FEATURES.arm ? lazy(()=>import("./ui2/arm/SquadBull.jsx")) : null
+const ArmSoon = FEATURES.arm ? lazy(()=>import("./ui2/arm/ArmSoon.jsx")) : null
+const ARM_PAGES = ["stage","vento","mappa","squadra"]
+const Setup2 = FEATURES.ui2 ? lazy(()=>import("./ui2/Setup.jsx")) : null
+const Home2Classic = FEATURES.ui2 ? lazy(()=>import("./ui2/Home.jsx")) : null
+const Home2Arm = FEATURES.ui2 && FEATURES.arm ? lazy(()=>import("./ui2/arm/HomeBull.jsx")) : null
 const SessionTab = FEATURES.session ? lazy(()=>import("./session/SessionTab.jsx")) : null
 import { OTHER, RIFLES, BARRELS_IN, OPTICS } from "./gear.js"
+import toroUrl from "./brand/bull-toro.svg"
 import { t, detectLang, setLang, getLang, speechLocale } from "./i18n.js"
 
 // ═══════════════════════════════════════════════════════════════
 // PALETTE & COSTANTI
 // ═══════════════════════════════════════════════════════════════
-const GRN="#c6d46a", AMB="#f0b429", CYN="#8fb8c4", RED="#ef6a52", PRP="#b9a0d4"
+const LIMEA=FEATURES.ui2?"207,209,58":"198,212,106"
+const AMBRGB=FEATURES.ui2?"207,209,58":"240,180,41"   // ambra della versione classica → lime nella nuova interfaccia
+const GRN=FEATURES.ui2?"#cfd13a":"#c6d46a", AMB=FEATURES.ui2?"#cfd13a":"#f0b429", CYN=FEATURES.ui2?"#f6f4e9":"#8fb8c4", RED="#ef6a52", PRP="#b9a0d4"
 let _GRN=GRN // aggiornato da App ad ogni render per i sub-componenti fuori da App
 let _dk=true  // dark mode flag per sub-componenti
-const _grna=(a)=>_dk?`rgba(198,212,106,${a})`:`rgba(28,28,30,${Math.min(+a*1.5,.95)})`
+const _grna=(a)=>_dk?`rgba(${LIMEA},${a})`:`rgba(28,28,30,${Math.min(+a*1.5,.95)})`
 const CALYPSO_SERVICE = "0000180d-0000-1000-8000-00805f9b34fb" // Calypso Ultrasonic: data service
 const CALYPSO_WIND_CH = "00002a39-0000-1000-8000-00805f9b34fb" // 10 byte LE: u16 m/s*100, u16 gradi, batteria, temp...
 // Calypso di nuova generazione (nome WDOT-xxxxxx): seriale ASCII su UART trasparente Microchip. Formato ancora da decodificare.
@@ -286,7 +310,7 @@ function parseMultiStageText(txt){
 }
 
 const PROFILE_TEMPLATE = {
-  id:0, name:"", caliber:".22LR",
+  id:0, name:"", rifle:"", caliber:".22LR",
   // Bullet Data
   bulletName:"", bulletWeightGr:0, bulletDiaMm:0, bulletLengthMm:0,
   bcModel:"G1",             // "G1" | "G7"
@@ -374,7 +398,7 @@ function DictationBox({onCommand}){
   const [text,setText]=useState("")
   const submit=e=>{
     e.preventDefault()
-    const cmd=text.trim().replace(/[.!?]+$/,"").replace(/^vega[\s,]*/i,"")
+    const cmd=text.trim().replace(/[.!?]+$/,"").replace(/^(?:vega|bull)[\s,]*/i,"")
     if(cmd)onCommand(cmd)
     setText("")
   }
@@ -478,8 +502,8 @@ function ShotDots({total, remaining}){
     <div style={{display:"flex",gap:5,justifyContent:"center",marginTop:4}}>
       {Array.from({length:total},(_,i)=>(
         <div key={i} style={{width:12,height:12,borderRadius:"50%",
-          background:i<remaining?AMB:"rgba(240,180,41,.1)",
-          border:`1px solid ${i<remaining?"rgba(240,180,41,.7)":"rgba(240,180,41,.2)"}`,
+          background:i<remaining?AMB:`rgba(${AMBRGB},.1)`,
+          border:`1px solid ${i<remaining?`rgba(${AMBRGB},.7)`:`rgba(${AMBRGB},.2)`}`,
           transition:"all .2s"}}/>
       ))}
     </div>
@@ -590,7 +614,7 @@ function CalypsoRawLog({lines,onMark,onClear}){
 }
 
 // ═══════════════════════════════════════════════════════════════
-// APP PRINCIPALE — V.E.G.A v3.0.0
+// APP PRINCIPALE — B.U.L.L. v3.0.0
 // ═══════════════════════════════════════════════════════════════
 export default function App(){
   // Lingua dell'interfaccia e della voce: salvata nelle impostazioni, di default quella del telefono
@@ -633,14 +657,50 @@ export default function App(){
   // activePanel: null | "solver" | "wind" | "stage" | "timer" | "profile_edit"
   const [mainTab, setMainTab] = useState("home")
   const [activePanel, setActivePanel] = useState(null)
+  // Le 5 pagine nuove (HOME, STAGE, VENTO, MAPPA, SQUADRA) sono l'app normale in tutte le build ARM.
+  // "Modalità braccio" (Setup) = solo telefono in orizzontale: scelta dell'utente, con ?arm=1 parte accesa (prove).
+  const [armMode, setArmModeS] = useState(()=>{ if(!FEATURES.arm) return false; try{ const v = localStorage.getItem("bull_arm_on"); if(v!==null) return v==="1" }catch(e){} return new URLSearchParams(location.search).get("arm")==="1" })
+  const ARM = FEATURES.arm
+  const Home2 = FEATURES.ui2 ? (ARM ? Home2Arm : Home2Classic) : null
+  const setArmMode = v=>{ setArmModeS(v); try{ localStorage.setItem("bull_arm_on", v?"1":"0") }catch(e){} }
+  // Orientamento (solo app nativa): modalità braccio = orizzontale, altrimenti verticale
+  useEffect(()=>{
+    if(!FEATURES.arm || !IS_NATIVE) return
+    let dead = false
+    import("@capacitor/screen-orientation").then(m=>{ if(dead) return; return m.ScreenOrientation.lock({orientation: armMode?"landscape":"portrait"}) }).catch(()=>{})
+    return ()=>{ dead = true }
+  },[armMode])
+  const activePanelRef = useRef(null); activePanelRef.current = activePanel
 
   const goHome = useCallback(()=>{setMainTab("home");setActivePanel(null)},[])
 
   // ── Tema ──
-  const [theme, setTheme] = useState(()=>loadSettings().theme??"dark") // "dark" | "light"
+  const [theme, setTheme] = useState("dark") // solo dark: il tema chiaro è disattivato (il codice resta, riattivabile)
 
   // ── Unità ──
   const [units, setUnits] = useState(()=>loadSettings().units??"metric") // "metric" | "imp"
+
+  // ── Nuova UI: schermo sempre acceso + luminosità (overlay) ──
+  const [keepAwake, setKeepAwakeS] = useState(()=>loadSettings().keepAwake??true)
+  const [bright, setBrightS] = useState(()=>loadSettings().bright??1)
+  const setKeepAwake = v=>{setKeepAwakeS(v);saveSettings({...loadSettings(),keepAwake:v})}
+  const setBright = v=>{setBrightS(v);saveSettings({...loadSettings(),bright:v})}
+  const wakeRef = useRef(null)
+  useEffect(()=>{
+    if(!FEATURES.ui2) return
+    const want = async()=>{
+      try{
+        if(keepAwake && document.visibilityState==="visible" && navigator.wakeLock && !wakeRef.current){
+          const l = await navigator.wakeLock.request("screen")
+          wakeRef.current = l; l.addEventListener("release",()=>{wakeRef.current=null})
+        }
+      }catch{/* non supportato */}
+    }
+    if(keepAwake) want(); else if(wakeRef.current){wakeRef.current.release().catch(()=>{});wakeRef.current=null}
+    const vis=()=>{ if(document.visibilityState==="visible") want() }
+    document.addEventListener("visibilitychange",vis)
+    return ()=>document.removeEventListener("visibilitychange",vis)
+  },[keepAwake])
 
   // ── Modello balistico BC ──
   const [bcModel, setBcModel] = useState(()=>loadSettings().bcModel??"G7")
@@ -693,7 +753,7 @@ export default function App(){
 
   // ── Salva settings quando cambiano ──
   useEffect(()=>{
-    saveSettings({units, unit, audio, theme, bcModel})
+    saveSettings({...loadSettings(), units, unit, audio, theme, bcModel})
   },[units, unit, audio, theme, bcModel])
 
   // ── Profili ──
@@ -701,7 +761,7 @@ export default function App(){
   const [activeProfileId, setActiveProfileId] = useState(()=>loadSettings().activeProfileId??null)
   const [editingProfile, setEditingProfile] = useState(null)
   useEffect(()=>saveProfiles(profiles),[profiles])
-  // Raccolta dati: con la spunta "Migliora VEGA" ogni salvataggio del profilo viene inviato
+  // Raccolta dati: con la spunta "Migliora B.U.L.L." ogni salvataggio del profilo viene inviato
   const sendShare = useCallback(()=>syncShare(window.localStorage, DATA_URL, window.fetch.bind(window)),[])
   useEffect(()=>{sendShare()},[sendShare])
 
@@ -765,9 +825,9 @@ export default function App(){
   // ── Editor stage personale ──
   const [bName, setBName] = useState("")
   const [bPar,  setBPar]  = useState("90")
-  const [bRows, setBRows] = useState([{id:1,dist:100,shots:1,pos:"Prono"}])
+  const [bRows, setBRows] = useState([{id:1,dist:100,shots:1,pos:"Prono",type:"circle",dia:""}])
   const buildStage = ()=>{
-    const targets=bRows.map((r,i)=>({id:i+1,dist:Math.max(10,Math.min(2000,+r.dist||0)),shots:r.shots,pos:r.pos})).filter(t=>t.dist>=10)
+    const targets=bRows.map((r,i)=>({id:i+1,dist:Math.max(10,Math.min(2000,+r.dist||0)),shots:r.shots,pos:r.pos,type:r.type||"circle",...(+r.dia>0?{dia:+r.dia}:{})})).filter(t=>t.dist>=10)
     if(!targets.length)return null
     const n=stages.filter(x=>x.id>5).length+1
     return{id:Date.now(),name:bName.trim()||`Stage ${n}`,desc:t("{0} bersagli", targets.length),par:+bPar||90,targets}
@@ -818,7 +878,7 @@ export default function App(){
         const hhmm=new Date().toLocaleTimeString(speechLocale(),{hour:"2-digit",minute:"2-digit"})
         setMeteo({busy:false,msg:t("Aggiornato alle {0} · dati Open-Meteo", hhmm),err:false})
       }catch(e){fail(t("Meteo non scaricato: {0}", e.message))}
-    },err=>fail(err.code===1?IS_NATIVE?t("Posizione negata: Impostazioni iOS > VEGA"):t("Posizione negata: abilitala per Bluefy in Impostazioni iOS"):t("Posizione non trovata, riprova")),
+    },err=>fail(err.code===1?IS_NATIVE?t("Posizione negata: Impostazioni iOS > B.U.L.L."):t("Posizione negata: abilitala per Bluefy in Impostazioni iOS"):t("Posizione non trovata, riprova")),
     {timeout:10000,maximumAge:300000})
   },[])
 
@@ -848,9 +908,10 @@ export default function App(){
   const [camPreview,   setCamPreview]   = useState(null)
   const [stageMsg,     setStageMsg]     = useState("")
   // Gara (competizione multi-stage)
-  const [gara,         setGara]         = useState(null) // {id,name,stages:[],currentIdx:0}
+  const [gara,         setGara]         = useState(()=>{ if(!ARM) return null; try{ const g=JSON.parse(localStorage.getItem("bull_gara_v1")||"null"); return g&&Array.isArray(g.stages)&&g.stages.length?g:null }catch(e){ return null } }) // {id,name,stages:[],currentIdx:0}
   const [garaActive,   setGaraActive]   = useState(false)
-  const garaRef = useRef(null)
+  const garaRef = useRef(gara)
+  useEffect(()=>{ if(!ARM) return; try{ if(gara) localStorage.setItem("bull_gara_v1", JSON.stringify(gara)); else localStorage.removeItem("bull_gara_v1") }catch(e){} },[gara])
   const stageRef       = useRef(null)
   const stageActiveRef = useRef(false)
   const tgtIdxRef      = useRef(0)
@@ -913,12 +974,36 @@ export default function App(){
   const resetVoice = useCallback(()=>{
     // Tocco dell'utente = gesture fresca: il remount di SpeechRecognition qui ha molte più
     // probabilità di riuscire su iOS rispetto a un retry automatico da timer.
-    setVoiceHealth("ok"); setVoiceFeed(t("dire \"Vega + comando\"")); setVoiceKey(k=>k+1)
+    setVoiceHealth("ok"); setVoiceFeed(t("dire \"Bull + comando\"")); setVoiceKey(k=>k+1)
   },[])
 
   // ── BLE Calypso ──
   const [bleConnected, setBleConnected] = useState(false)
+  const [windManual, setWindManual] = useState(false) // solo modalità braccio: direzione impostata a mano sul quadrante
+  const windManualRef = useRef(false); windManualRef.current = windManual
+  // Riferimento del vento (solo modalità braccio, manuale): relativo alla linea di tiro oppure assoluto (Nord) con direzione di tiro.
+  // Il solver riceve sempre l'angolo relativo: wd_rel = wd_abs − direzione di tiro.
+  const [windRefAbs, setWindRefAbs] = useState(()=>{ try{ return localStorage.getItem("bull_wind_abs")==="1" }catch(e){ return false } })
+  const [fireBrg, setFireBrg] = useState(()=>{ try{ return (+localStorage.getItem("bull_fire_brg")||0)%360 }catch(e){ return 0 } })
+  const nrm360 = v=>((Math.round(v)%360)+360)%360
   const [bleName,      setBleName]      = useState("")
+  // MAPPA (modalità braccio): punti T1/T2/WP1/WP2 posizionati dall'utente + posizione GPS (attiva solo sulla pagina mappa)
+  const [armPts, setArmPts] = useState(()=>{ try{ return JSON.parse(localStorage.getItem("bull_map_pts_v1")||"{}") }catch(e){ return {} } })
+  useEffect(()=>{ try{ localStorage.setItem("bull_map_pts_v1", JSON.stringify(armPts)) }catch(e){} }, [armPts])
+  // Range card della Home: 5 distanze (in metri) modificabili dall'utente, separate per rimfire e centerfire
+  const [homeDists, setHomeDistsS] = useState(()=>{ try{ return JSON.parse(localStorage.getItem("bull_home_card_v1")||"{}") }catch(e){ return {} } })
+  const setHomeDists = (grp,arr)=>setHomeDistsS(o=>{ const n={...o}; if(arr) n[grp]=arr; else delete n[grp]; try{ localStorage.setItem("bull_home_card_v1", JSON.stringify(n)) }catch(e){}; return n })
+  const [armGps, setArmGps] = useState(null)
+  const [squadShare, setSquadShare] = useState(()=>{ try{ return localStorage.getItem("bull_squad_share")==="1" }catch(e){ return false } })
+  useEffect(()=>{ try{ localStorage.setItem("bull_squad_share", squadShare?"1":"0") }catch(e){} }, [squadShare])
+  const compass = useCompass(ARM && (squadShare || mainTab==="squadra"))
+  const squad = useSquad({ on:ARM, gps:armGps, share:squadShare, getHeading:compass.get, fast:mainTab==="squadra"||mainTab==="mappa" })
+  useEffect(()=>{
+    if(!ARM || !(mainTab==="mappa"||mainTab==="squadra"||squadShare) || typeof navigator==="undefined" || typeof navigator.geolocation?.watchPosition!=="function") return
+    let id
+    try{ id = navigator.geolocation.watchPosition(p=>{ const c=p.coords; setArmGps({lat:c.latitude,lon:c.longitude,acc:c.accuracy,spd:(c.speed!=null&&c.speed>=0)?c.speed:null,course:(c.heading!=null&&c.heading>=0)?c.heading:null,at:(p.timestamp&&Math.abs(Date.now()-p.timestamp)<60000)?p.timestamp:Date.now()}) }, ()=>{}, { enableHighAccuracy:true, maximumAge:0, timeout:15000 }) }catch(e){ return }
+    return ()=>{ try{ navigator.geolocation.clearWatch?.(id) }catch(e){} }
+  }, [mainTab, squadShare])
   const [bleError,     setBleError]     = useState("")
   const bleDevRef  = useRef(null)
   const [rawLog,     setRawLog]     = useState(null) // null = nessun dispositivo seriale collegato
@@ -937,6 +1022,12 @@ export default function App(){
   const retRef = useRef(retTargets); retRef.current = retTargets
   const mainTabRef = useRef(mainTab); mainTabRef.current = mainTab
   const imuRef = useRef(null)
+  const [visorCant,setVisorCant] = useState(null)   // {c,t}: ultimo cant ricevuto dal Visore
+  const [watchCant,setWatchCant] = useState(null)   // {c,t}: reservato al collegamento Watch (non ancora attivo)
+  const [phoneCant,setPhoneCant]   = useState(null)  // cant dal sensore interno (solo se nessun dispositivo collegato)
+  const [watchLink,setWatchLink]   = useState({})   // {paired,installed,reachable} dal plugin nativo
+  const [cantNowT,setCantNowT]   = useState(0)
+  useEffect(()=>{const i=setInterval(()=>setCantNowT(Date.now()),1000);return()=>clearInterval(i)},[])
   const sessImuRef = useRef(null)   // Modalità Sessione: riceve i messaggi imu del visore (non li consuma)
   const autoRef = useRef({samples:[],shots:[]})   // cattura avviata dal visore
   const noteRef = useRef("")
@@ -948,12 +1039,13 @@ export default function App(){
   const toggleVisor = useCallback(async()=>{
     if(visorRef.current){visorRef.current.disconnect();return}
     setVisorError("")
-    if(!navigator.bluetooth){setVisorError(t("Web Bluetooth non disponibile: su iPhone apri VEGA con Bluefy"));return}
+    if(!navigator.bluetooth){setVisorError(t("Web Bluetooth non disponibile: su iPhone apri B.U.L.L. con Bluefy"));return}
     try{
       visorRef.current=await connectVisor({
         onMessage:m=>{
           if(m.t==="st")setVisorBat(m.bat)
           if(m.t==="imu"){
+            if(Array.isArray(m.s)&&m.s.length){const q=m.s[m.s.length-1]; if(q&&q[3]!=null)setVisorCant({c:q[3]/10,t:Date.now()})}
             sessImuRef.current?.(m)
             if(imuRef.current){ imuRef.current(m); return }      // cattura avviata dall'app
             autoRef.current=autoRecord(autoRef.current,m)
@@ -1001,7 +1093,7 @@ export default function App(){
   const [voiceState,      setVoiceState]      = useState("idle")
   const [voiceTranscript, setVoiceTranscript] = useState("")
   const [wakePending,     setWakePending]      = useState(false)
-  const [voiceFeed,       setVoiceFeed]        = useState(()=>t('dire "Vega + comando"'))
+  const [voiceFeed,       setVoiceFeed]        = useState(()=>t('dire "Bull + comando"'))
   // "ok" = mic vivo (anche se in ascolto silenzioso) · "dead" = i riavvii automatici falliscono da
   // qualche secondo (tipico su iOS Safari, che a volte rifiuta rec.start() se non parte da un tocco).
   // Prima falliva in silenzio: nessun segnale a schermo, l'utente scopriva il problema solo parlando a vuoto.
@@ -1151,7 +1243,8 @@ export default function App(){
     setStageSols(sols)
     // Stato pending: caricato ma timer non ancora partito
     setStageActive(false); setStagePending(true); stagePendingRef.current=true
-    setMainTab("home"); setActivePanel(null)
+    // ui2: se si carica dalla pagina Stage si resta lì (Carica → Parti → Colpo)
+    if(!(FEATURES.ui2 && activePanelRef.current==="stage")){ setMainTab("home"); setActivePanel(null) }
 
     // Nessun briefing vocale — l'atleta conosce già lo stage
     // Segnale minimo: solo il nome e il comando per partire
@@ -1272,7 +1365,70 @@ export default function App(){
   const solveNow = d=>physSolve(d,ammoKey,scopeH,zeroM,wx,truingDF(activeProfile),bcModel,rifleOf(activeProfile))
   // Modalità Sessione: valori in sola lettura per i riferimenti sul video (calcolati solo quando la scheda è aperta)
   const sessSol = FEATURES.session&&mainTab==="session" ? solveNow(dist) : null
-  const sessionInfo = FEATURES.session ? {profile:activeProfile?.name||ammoKey, dist, unit, dropMoa:sessSol?.dropMoa, windMoa:sessSol?.windMoa, wind:wx.wind, timerSecs, timerRunning, visorOn, visorSend:m=>visorRef.current?.send(m), visorConnect:toggleVisor, imuHook:sessImuRef} : null
+  const watchFresh = watchCant&&(cantNowT||Date.now())-watchCant.t<3000 ? watchCant.c : null
+  const visorFresh = (visorOn&&visorCant&&(cantNowT||Date.now())-visorCant.t<3000) ? visorCant.c : null
+  const devCant = watchFresh!=null?watchFresh:visorFresh   // Watch ha la precedenza sul Visore
+  const devOn = devCant!=null||!!watchLink.reachable||!!visorOn   // dispositivo collegato: ring disattivato, sensori dei dispositivi prevalgono su quelli del telefono
+  const edgeCant = devCant
+  // ── IMU interna del telefono: cant (gamma) per il ring quando Watch/Visore non sono collegati ──
+  useEffect(()=>{
+    if(!FEATURES.ui2||!IS_NATIVE||typeof window==="undefined"||typeof DeviceOrientationEvent==="undefined")return   // ring CANT solo nell'app iOS (non nella PWA web)
+    let on=false, nativeOk=false, dead=false
+    startPhoneMotion(c=>setPhoneCant(c)).then(ok=>{ nativeOk=ok })   // iOS nativo: CoreMotion; se non disponibile resta il fallback web
+    const h=e=>{ if(nativeOk||e.gamma==null)return; const o=window.screen?.orientation?.angle||0; if(o!==0&&o!==180)return; setPhoneCant(Math.round((o===180?-e.gamma:e.gamma)*10)/10) }
+    const start=()=>{ if(on)return; on=true; window.addEventListener("deviceorientation",h) }
+    const ask=async()=>{ try{ if(typeof DeviceOrientationEvent.requestPermission==="function"){ if(await DeviceOrientationEvent.requestPermission()==="granted")start() } else start() }catch{} }
+    if(typeof DeviceOrientationEvent.requestPermission!=="function") start()
+    else window.addEventListener("pointerdown",ask,{once:true})   // iOS: il permesso va chiesto da un gesto
+    return()=>{window.removeEventListener("deviceorientation",h);window.removeEventListener("pointerdown",ask)}
+  },[])
+  // ── Collegamento Watch: comandi in ingresso, cant dal Watch, stato in uscita (1 Hz) ──
+  const watchCmdRef = useRef(null)
+  watchCmdRef.current = (cmd)=>{
+    if(cmd.startsWith("dist:")){ const d=+cmd.slice(5); if(isFinite(d)&&d>=10&&d<=2000) setDist(d) }
+    else if(cmd==="nextTarget"){ advanceTargetRef.current?.() }
+    else if(cmd==="timer"){ if(timerRunning) stopTimer(); else startTimer(timerSecs) }
+    else if(cmd==="voice"){
+      setWakePending(true); wakePendRef.current=true
+      setVoiceState("waiting"); setVoiceFeed(t("B.U.L.L. — dì il comando")); speak(t("Dimmi"))
+      clearTimeout(wakeTimeoutRef.current)
+      wakeTimeoutRef.current=setTimeout(()=>{setWakePending(false);wakePendRef.current=false;setVoiceState("idle");setVoiceFeed("Timeout")},8000)
+    }
+  }
+  useEffect(()=>{
+    let off=()=>{}, dead=false
+    startWatch({
+      onCant:c=>setWatchCant({c,t:Date.now()}),
+      onCommand:cmd=>watchCmdRef.current?.(cmd),
+      onStatus:st=>setWatchLink(st),
+    }).then(f=>{ if(dead)f(); else off=f })
+    return()=>{dead=true;off()}
+  },[])
+  const watchStateRef = useRef(null)
+  watchStateRef.current = ()=>{
+    const myStagesW=stages.filter(x=>x.id>5)
+    const k=unit==="MOA"?1:1/3.4377
+    return {
+      timerSecs: timerLeft??timerSecs, timerRunning, distM: Math.round(U.dist(dist,units)), distUnit: units==="imp"?"yd":"m",
+      elev: sol?+(sol.dropMoa*k).toFixed(2):null, drift: sol?+(sol.windMoa*k).toFixed(2):null, angUnit: unit,
+      windSpeed: +(units==="imp"?wx.wind*2.237:wx.wind).toFixed(1), windUnit: units==="imp"?"mph":"m/s",
+      stageLabel: stageActive&&currentStage?`${currentStage.name.split("—")[0].trim().toUpperCase()}`:null,
+      live: !!(visorOn||bleConnected), cantDeg: visorFresh,
+      ...(ARM?watchExtras({
+        cardDists: homeDists[ammoGroup==="RIMFIRE"?"RIMFIRE":"CF"]||(ammoGroup==="RIMFIRE"?[100,150,200,250,300]:[100,200,300,400,500]),
+        solve: solveNow, k, dist,
+        stage: currentStage||null, tgtIdx, stageIdx: currentStage?myStagesW.findIndex(x=>x.id===currentStage.id)+1:0, stageCount: myStagesW.length,
+        wind: {spd: units==="imp"?wx.wind*2.237:wx.wind, from: wx.windAngle}, corr: sol?+(sol.windMoa*k).toFixed(2):null,
+        gps: armGps, pts: armPts,
+        mates: squad.members.map(m=>({name:m.name,dist:m.dist,bearing:m.bearing})), share: squadShare,
+      }):{}),
+    }
+  }
+  useEffect(()=>{
+    const i=setInterval(()=>{ const st=watchStateRef.current?.(); if(st)sendWatchState(st) },1000)
+    return()=>clearInterval(i)
+  },[])
+  const sessionInfo = FEATURES.session ? {profile:activeProfile?.name||ammoKey, dist, unit, dropMoa:sessSol?.dropMoa, windMoa:sessSol?.windMoa, wind:wx.wind, timerSecs, timerRunning, visorOn, visorSend:m=>visorRef.current?.send(m), visorConnect:toggleVisor, imuHook:sessImuRef, watchCant:watchFresh, stageShots:(currentStage?.targets||[]).reduce((a,x)=>a+(x.shots||0),0)||null} : null
   const myStages = stages.filter(s=>s.id>5)
   const cardMsg = JSON.stringify(buildCard(myStages.filter(s=>!cardOff.includes(s.id)),solveNow,unit))
   useEffect(()=>{if(visorOn)visorRef.current?.send(JSON.parse(cardMsg))},[visorOn,cardMsg])
@@ -1340,7 +1496,7 @@ export default function App(){
 
   // ── BLE Calypso ──
   const connectCalypso = useCallback(async()=>{
-    if(!navigator.bluetooth){setBleError(t("Web Bluetooth non disponibile: su iPhone apri VEGA con Bluefy"));return}
+    if(!navigator.bluetooth){setBleError(t("Web Bluetooth non disponibile: su iPhone apri B.U.L.L. con Bluefy"));return}
     setBleError(""); setRawLog(null)
     let step="scelta" // fase in corso, per capire dove si ferma
     try{
@@ -1381,7 +1537,7 @@ export default function App(){
       char.addEventListener("characteristicvaluechanged",e=>{
         const dv=e.target.value
         const wind=+(dv.getUint16(0,true)/100).toFixed(1), angle=dv.getUint16(2,true)
-        setWx(w=>({...w,wind,windAngle:wind>0?angle%360:w.windAngle})) // a vento nullo la direzione non ha senso
+        setWx(w=>({...w,wind,windAngle:wind>0&&!windManualRef.current?angle%360:w.windAngle})) // a vento nullo la direzione non ha senso; con direzione manuale (modalità braccio) il windmeter non la sovrascrive
       })
       setBleConnected(true)
     }catch(e){
@@ -1420,7 +1576,7 @@ export default function App(){
       if(namedStages.length>1){
         const garaObj={id:Date.now(),name:t("Gara — {0}", baseName),stages:namedStages,currentIdx:0}
         setGara(garaObj); garaRef.current=garaObj; setGaraActive(false)
-        speak(t("Gara importata: {0} stage. Dì \"Vega avvia gara\" per iniziare.", namedStages.length))
+        speak(t("Gara importata: {0} stage. Dì \"Bull avvia gara\" per iniziare.", namedStages.length))
       }else{
         speak(t("Stage importato: {0} bersagli", namedStages[0].targets.length))
       }
@@ -1456,7 +1612,7 @@ export default function App(){
       if(namedStages.length>1){
         const garaObj={id:Date.now(),name:t("Gara — {0}", fname),stages:namedStages,currentIdx:0}
         setGara(garaObj); garaRef.current=garaObj; setGaraActive(false)
-        speak(t("Gara da foto: {0} stage rilevati. Dì \"Vega avvia gara\" per iniziare.", namedStages.length))
+        speak(t("Gara da foto: {0} stage rilevati. Dì \"Bull avvia gara\" per iniziare.", namedStages.length))
       }else{
         speak(t("Stage da foto: {0} bersagli", namedStages[0].targets.length))
       }
@@ -1668,7 +1824,7 @@ export default function App(){
           run("CMD: "+rest, rest)
         }else if(rest===""){
           setWakePending(true);wakePendRef.current=true
-          setVoiceState("waiting");setVoiceFeed(t("VEGA — dì il comando"))
+          setVoiceState("waiting");setVoiceFeed(t("B.U.L.L. — dì il comando"))
           speak(t("Dimmi"))
           wakeTimeoutRef.current=setTimeout(()=>{setWakePending(false);wakePendRef.current=false;setVoiceState("idle");setVoiceFeed("Timeout")},8000)
         }else if(q||Date.now()<timerAskRef.current&&parseDuration(text)){
@@ -1715,7 +1871,7 @@ export default function App(){
   _GRN = dk ? GRN : "#1C1C1E"
   _dk = dk
   // Helper: green-alpha adattato al tema (light mode → grigio scuro)
-  const grna=(a)=>dk?`rgba(198,212,106,${a})`:`rgba(28,28,30,${Math.min(+a*1.5,0.95)})`
+  const grna=(a)=>dk?`rgba(${LIMEA},${a})`:`rgba(28,28,30,${Math.min(+a*1.5,0.95)})`
   const T = {
     bg:          dk ? "#12150d"              : "#F0F2F5",
     card:        dk ? "#1a1f13"  : "#FFFFFF",
@@ -1725,16 +1881,16 @@ export default function App(){
     lbl:         dk ? "#9aa07a"   : "#007AFF",
     inputBg:     dk ? "#12150d"   : "#F2F2F7",
     inputBorder: dk ? "#4a5535"   : "rgba(0,0,0,.12)",
-    inputText:   dk ? "#c6d46a"              : "#1C1C1E",
+    inputText:   dk ? GRN              : "#1C1C1E",
     navBg:       dk ? "#12150d"              : "#FFFFFF",
     navBorder:   dk ? "#4a5535"   : "rgba(0,0,0,.1)",
     hdrBorder:   dk ? "#38412a"    : "rgba(0,0,0,.1)",
     hdrBg:       dk ? "transparent"          : "#FFFFFF",
     pillBorder:  dk ? "#4a5535"    : "rgba(0,0,0,.15)",
     pillText:    dk ? "#9aa07a"   : "#555",
-    pillOnBg:    dk ? "rgba(198,212,106,.14)"   : "#007AFF",
-    pillOnText:  dk ? "#c6d46a"              : "#FFF",
-    pillOnBorder:dk ? "rgba(198,212,106,.5)"    : "#007AFF",
+    pillOnBg:    dk ? `rgba(${LIMEA},.14)`   : "#007AFF",
+    pillOnText:  dk ? GRN              : "#FFF",
+    pillOnBorder:dk ? `rgba(${LIMEA},.5)`    : "#007AFF",
     grn:         dk ? GRN                    : "#1C1C1E",
     accent:      dk ? GRN                    : "#007AFF",
     accentDim:   dk ? "rgba(141,154,91,.45)"    : "rgba(0,122,255,.3)",
@@ -1742,10 +1898,46 @@ export default function App(){
     voiceBarBg:  dk ? "rgba(26,31,19,.9)"      : "rgba(240,245,255,.95)",
     scan:        dk,
   }
+  if(FEATURES.ui2&&dk) Object.assign(T,{bg:"#08100b",card:"#0c1510",cardBorder:"#1d2c20",text:"#f6f4e9",textDim:"#8fa08f",lbl:"#8fa08f",inputBg:"#09100b",inputBorder:"#1d2c20",inputText:"#f6f4e9",navBg:"#070c09",navBorder:"#1d2c20",hdrBorder:"#1d2c20",pillBorder:"#1d2c20",pillText:"#8fa08f",pillOnBg:"rgba(207,209,58,.16)",pillOnText:"#cfd13a",pillOnBorder:"rgba(207,209,58,.5)",accent:"#cfd13a",accentDim:"rgba(207,209,58,.4)",statusBg:"#070c09"})
 
   const timerColor = timerLeft!==null?(timerLeft<=10?RED:timerLeft<=30?AMB:T.grn):T.grn
   // Vista Stage a schermo pieno (come nel mockup): briefing (pending) o stage in corso
   const runView = !activePanel && mainTab==="home" && !!currentStage && ((stageActive&&!!curTarget)||stagePending)
+  // ── Nuova interfaccia (flag ui2): Home identica al mockup. Solo lettura dello stato esistente. ──
+  const home2On = !!Home2 && mainTab==="home" && !activePanel && !runView
+  const _lang = getLang()
+  const home2Props = home2On ? (()=>{
+    const fmtN=(v,d=2)=>{const s=(+v).toFixed(d);return _lang==="en"?s:s.replace(".",",")}
+    const ang=((wx.windAngle%360)+360)%360
+    const left=timerLeft??timerSecs
+    return {
+      t, fmtN, unit, sol, dist,
+      onDist:d=>commitDist(U.toM(d,units)), onStepDist:dd=>commitDist(dist+U.toM(dd,units)), distShown:U.dist(dist,units),
+      profileName: activeProfile?.name??ammoKey,
+      caliber: (ammoKey||"").split(" ")[0],
+      bcModel: sol?.model||activeProfile?.bcModel||bcModel, bcVal: sol?.bcUsed??0,
+      wind: units==="imp"?wx.wind*2.237:wx.wind, windAngle: ang, windLabelUnit: units==="imp"?"mph":"m/s",
+      onOpen:setActivePanel, goTab:tb=>{setMainTab(tb);setActivePanel(null)},
+      timerShown: fmtTime(left), timerPct: timerRunning&&timerLeft!=null&&timerSecs>0?Math.max(0,timerLeft/timerSecs):1,
+      timerRunning, onTimer:()=>setActivePanel("timer"),
+      onToggleTimer:()=>{ if(timerRunning) stopTimer(); else startTimer(timerSecs) },
+      stageLabel: stageActive&&currentStage?`T${tgtIdx+1}/${currentStage.targets.length}`:`${timerSecs}s`,
+      tof: sol?fmtN(sol.tofMs/1000,3):"—", vel: sol?.velMs!=null?U.vel(sol.velMs,units):"—", velUnit:U.velL(units),
+      ene: sol?U.en(sol.eneJ,units):"—", eneUnit:U.enL(units), distUnit:U.distL(units),
+      hasSession: FEATURES.session&&!ARM,
+      rifleName: activeProfile?.rifle||"",
+      bulletLine: activeProfile?.bulletName?`${activeProfile.rifle?activeProfile.rifle+" · ":""}${activeProfile.bulletName} ${fmtN(activeProfile.bulletWeightGr||0,0)} gr`:"",
+      toM:d=>U.toM(d,units),
+      homeCardDefault: ammoGroup==="RIMFIRE"?[100,150,200,250,300]:[100,200,300,400,500],
+      onHomeCard: arr=>setHomeDists(ammoGroup==="RIMFIRE"?"RIMFIRE":"CF", arr),
+      homeCard: ARM ? ((homeDists[ammoGroup==="RIMFIRE"?"RIMFIRE":"CF"]||(ammoGroup==="RIMFIRE"?[100,150,200,250,300]:[100,200,300,400,500]))).map(d=>{
+        const r=physSolve(d,ammoKey,scopeH,zeroM,wx,truingDF(activeProfile),bcModel,rifleOf(activeProfile))
+        const cv=unit==="MOA"?1:1/3.4377
+        return {dist:U.dist(d,units), m:d, val:r?fmtN(Math.abs(r.dropMoa*cv),2):"—", on:Math.abs(d-dist)<0.5}
+      }) : [],
+    }
+  })() : null
+
   // ── Derived ──
   const ammoData   = FLAT[ammoKey]
   const vdotColor  = voiceHealth==="dead"?RED:voiceState==="waiting"?AMB:voiceState==="speaking"?CYN:grna(.4)
@@ -1754,13 +1946,100 @@ export default function App(){
   // ══════════════════════════════════════════════════════════════
   // RENDER
   // ══════════════════════════════════════════════════════════════
+  const [sessMode, setSessMode] = useState("list")
+  const ui2Early = !!Home2 && !activePanel && !runView && mainTab==="profiles"
+  const ui2Setup = !!Home2 && !activePanel && mainTab==="setup"
+  const ui2Goto = tb=>{setMainTab(tb);setActivePanel(null)}
+  const ui2Lang = getLang()
+  const ui2Fmt = (v,d=2)=>{const s=(+v).toFixed(d);return ui2Lang==="en"?s:s.replace(".",",")}
+  const profBc = p=>{try{const s=physSolve(dist,p.ammoKey,p.scopeHeightCm,p.zeroM,wx,truingDF(p),p.bcModel||bcModel,rifleOf(p));return s?s.bcUsed:null}catch{return null}}
+  const profili2Props = (!!Profili2&&ui2Early&&mainTab==="profiles") ? {
+    t, fmtN:ui2Fmt, profiles, activeId:activeProfileId, bcOf:profBc,
+    onUse:p=>applyProfile(p), onEdit:p=>{setEditingProfile({...p});setActivePanel("profile_edit")},
+    onNew:()=>{setEditingProfile({...PROFILE_TEMPLATE,id:Date.now()});setActivePanel("profile_edit")},
+    onDup:p=>{const c={...JSON.parse(JSON.stringify(p)),id:Date.now(),name:`${p.name||p.ammoKey} ${t("(copia)")}`}
+      setProfiles(prev=>prev.length<10?[...prev,c]:prev);setEditingProfile(c);setActivePanel("profile_edit")},
+    onDel:p=>{setProfiles(prev=>prev.filter(x=>x.id!==p.id));if(activeProfileId===p.id)setActiveProfileId(null)},
+    canNew:profiles.length<10, goTab:ui2Goto, hasSession:FEATURES.session&&!ARM } : null
+  const [stageSelId, setStageSelId] = useState(null)
+  const stage2Sel = currentStage || (ARM&&gara?gara.stages[Math.min(gara.currentIdx,gara.stages.length-1)]:null) || stages.find(x=>x.id===stageSelId) || stages[0]
+  const stage2On = !!Stage2 && mainTab==="home" && activePanel==="stage"
+  const stage2Props = stage2On ? {
+    t, stages, onSel:setStageSelId, stage:stage2Sel,
+    done:stageActive?tgtIdx:0, activeIdx:stageActive?tgtIdx:-1, par:stage2Sel?.par||90,
+    parLeft:(stageActive&&timerLeft!=null)?timerLeft:(stage2Sel?.par||90),
+    state:stageActive?"active":stagePending?"pending":"idle", totalShots:(stage2Sel?.targets||[]).reduce((a,x)=>a+x.shots,0),
+    shotsLeft, curShots:(stageActive&&curTarget)?curTarget.shots:0,
+    onAction:()=>{ if(stageActive) onShotFired(); else if(stagePending) startStage(); else if(stage2Sel) loadStage(stage2Sel) },
+    onStop:()=>{ if(stageActive){setStageActive(false);setStagePending(false);stageRef.current=null;stopTimer();speak(t("Interrotto"))}
+      else{setStagePending(false);stagePendingRef.current=false;stageRef.current=null;setCurrentStage(null);speak(t("Annullato"))} }
+  } : null
+  // ── Modalità braccio: gruppo pagine STAGE · VENTO · MAPPA · SQUADRA (solo build ARM) ──
+  const [armSel, setArmSel] = useState(0)
+  const armPageOn = ARM && ARM_PAGES.includes(mainTab) && !activePanel
+  const armGo = pg=>{ setMainTab(pg==="home"?"home":pg); setActivePanel(null) }
+  const stageBullProps = (armPageOn && mainTab==="stage") ? (()=>{
+    const fmtN=(v,d=2)=>{const s=(+v).toFixed(d);return ui2Lang==="en"?s:s.replace(".",",")}
+    const ts = stage2Sel?.targets||[]
+    const sel = Math.max(0,Math.min(stageActive?tgtIdx:armSel, ts.length-1))
+    const tg = ts[sel]
+    const r = tg ? physSolve(tg.dist,ammoKey,scopeH,zeroM,wx,truingDF(activeProfile),bcModel,rifleOf(activeProfile)) : null
+    const cv = unit==="MOA"?1:1/3.4377
+    return {
+      t, fmtN, unit, stageName: stage2Sel?stage2Sel.name.split("—")[0].trim():"",
+      targets: ts.map((x,i)=>({label:`T${x.id??i+1}`, dist:U.dist(x.dist,units), unit:U.distL(units), shots:x.shots})),
+      selIdx: sel, onSelect:i=>{ if(!stageActive) setArmSel(i) },
+      drop: r?r.dropMoa*cv:null, windC: r?r.windMoa*cv:null,
+      wind: units==="imp"?wx.wind*2.237:wx.wind, windAngle: ((wx.windAngle%360)+360)%360, windLabelUnit: units==="imp"?"mph":"m/s",
+      caliber: (ammoKey||"").split(" ")[0], rifleName: activeProfile?.rifle||"",
+      bulletLine: activeProfile?.bulletName?`${activeProfile.rifle?activeProfile.rifle+" · ":""}${activeProfile.bulletName} ${fmtN(activeProfile.bulletWeightGr||0,0)} gr`:"",
+      bcModel: r?.model||activeProfile?.bcModel||bcModel, bcVal: r?.bcUsed??0,
+      onOpen:p=>{ if(p==="profiles"){setMainTab("profiles");setActivePanel(null)} else {setMainTab("home");setActivePanel(p)} },
+      goPage: armGo,
+      // gara: fino a 12 stage x 20 bersagli
+      garaInfo: gara?{ idx:Math.min(gara.currentIdx,gara.stages.length-1), n:gara.stages.length }:null, garaLocked: stageActive||stagePending,
+      garaDraft: gara?{ name:gara.name, stages:gara.stages }:null,
+      toUnit:m=>U.dist(m,units), toM:v=>U.toM(v,units), unitLbl:U.distL(units),
+      onGaraStep:dir=>{ const g=garaRef.current; if(!g||stageActive||stagePending) return
+        const i=(g.currentIdx+dir+g.stages.length)%g.stages.length, ng={...g,currentIdx:i}
+        garaRef.current=ng; setGara(ng); setStageSelId(g.stages[i].id); setArmSel(0) },
+      onSaveGara:d=>{ const base=Date.now()
+        const ns=d.stages.map((s,i)=>({id:base+i,name:s.name,desc:t("{0} bersagli",s.targets.length),par:s.par,targets:s.targets.map((x,j)=>({id:j+1,dist:x.dist,shots:x.shots,pos:"Prono",type:"circle"}))}))
+        const old=new Set((garaRef.current?.stages||[]).map(s=>s.id))
+        setStages(prev=>[...prev.filter(x=>!old.has(x.id)),...ns])
+        const g={id:base,name:d.name,stages:ns,currentIdx:0}
+        garaRef.current=g; setGara(g); setGaraActive(false); setStageSelId(ns[0].id); setArmSel(0) },
+      onDeleteGara:()=>{ const old=new Set((garaRef.current?.stages||[]).map(s=>s.id))
+        setStages(prev=>prev.filter(x=>!old.has(x.id))); garaRef.current=null; setGara(null); setGaraActive(false); setStageSelId(null); setArmSel(0) },
+    }
+  })() : null
+  const ventoBullProps = (armPageOn && mainTab==="vento") ? (()=>{
+    const fmtN=(v,d=2)=>{const s=(+v).toFixed(d);return ui2Lang==="en"?s:s.replace(".",",")}
+    const k = units==="imp"?2.237:1
+    return {
+      t, fmtN, wind:wx.wind*k, windAngle:wx.windAngle, windLabelUnit: units==="imp"?"mph":"m/s",
+      connected:bleConnected, auto:bleConnected&&!windManual, deviceName:bleName,
+      refAbs: windRefAbs && !(bleConnected&&!windManual), bearing:fireBrg,
+      onRef:abs=>{ setWindRefAbs(abs); try{ localStorage.setItem("bull_wind_abs",abs?"1":"0") }catch(e){} },
+      onBearing:b=>{ const nb=nrm360(b); if(windRefAbs&&!(bleConnected&&!windManual)) setWx(w=>({...w,windAngle:nrm360(w.windAngle+fireBrg-nb)})); setFireBrg(nb); try{ localStorage.setItem("bull_fire_brg",String(nb)) }catch(e){} },
+      onAngle:a=>{ const absNow=windRefAbs&&!(bleConnected&&!windManual); setWindManual(true); setWx(w=>({...w,windAngle:absNow?nrm360(a-fireBrg):a})) }, onAuto:()=>setWindManual(false),
+      onOpenWind:()=>{setMainTab("home");setActivePanel("wind")}, goPage:armGo,
+    }
+  })() : null
+  const mapBullProps = (armPageOn && mainTab==="mappa") ? { t, goPage:armGo, gps:armGps, points:armPts, onPoints:setArmPts, mates:squad.members.filter(m=>m.pos).map(m=>({name:m.name,lat:m.pos.lat,lon:m.pos.lon})) } : null
+  const squadBullProps = (armPageOn && mainTab==="squadra") ? { t, goPage:armGo, squad, gps:armGps, share:squadShare, onShare:v=>{ if(v) compass.enable(); setSquadShare(v) }, onCompass:compass.enable } : null
+  const armSoonProps = (armPageOn && mainTab!=="stage" && mainTab!=="vento" && mainTab!=="mappa" && mainTab!=="squadra") ? { page:mainTab, goPage:armGo, t } : null
+  const setup2Props = (!!Setup2&&ui2Setup) ? {
+    t, fmtN:ui2Fmt, unit, setUnit, units, setUnits, keepAwake, setKeepAwake, bright, setBright,
+    temp:wx.temp, alt:wx.alt, visorOn, onVisor:toggleVisor, version:"3.0.0", armCap:FEATURES.arm, armMode, setArmMode, calypsoOn:bleConnected, calypsoName:bleName, onCalypso:(bleConnected?disconnectCalypso:connectCalypso), visorBat, onEnv:()=>{setMainTab("home");setActivePanel("wind")} } : null
   return(
   <>
   <style>{`
     ${IS_NATIVE?"":"@import url('https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Barlow+Condensed:wght@500;600;700&family=Share+Tech+Mono&display=swap');"}
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     html,body{background:${T.bg};height:100%;overflow:hidden;-webkit-text-size-adjust:100%}
-    .vg-root{height:100vh;height:100dvh;background:${T.bg};color:${T.text};font-family:'Share Tech Mono',monospace;display:flex;flex-direction:column;overflow:hidden;max-width:480px;margin:0 auto;box-shadow:0 0 0 1px rgba(198,212,106,.08)}
+    .vg-root{height:100vh;height:100dvh;background:${T.bg};color:${T.text};font-family:'Share Tech Mono',monospace;display:flex;flex-direction:column;overflow:hidden;max-width:480px;margin:0 auto;box-shadow:0 0 0 1px rgba(${LIMEA},.08)}
+    ${ARM?"@media (orientation:landscape){.vg-root{max-width:none}.armnav-land nav button{flex-direction:row!important;gap:8px!important;padding:5px 2px!important;justify-content:center}}":""}
     @media(min-width:481px){body{background:#0a0a0a}}
     .orb{font-family:'Saira Stencil One',sans-serif}
     .lbl{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:11px;letter-spacing:.18em;color:${T.lbl};text-transform:uppercase;margin-bottom:2px}
@@ -1778,24 +2057,24 @@ export default function App(){
     .btn-prim.amb{background:${AMB}}
     .btn-prim.red{background:${RED};color:#fff}
     .btn-prim.prp{background:${PRP};color:#fff}
-    .btn-out{background:transparent;color:${dk?GRN:"#007AFF"};border:1px solid ${dk?"rgba(198,212,106,.3)":"rgba(0,122,255,.3)"};font-family:'Share Tech Mono',monospace;font-size:11px;padding:10px 12px;cursor:pointer;border-radius:${dk?"2px":"10px"};min-height:44px}
-    .btn-out:active{background:${dk?"rgba(198,212,106,.08)":"rgba(0,122,255,.06)"}}
+    .btn-out{background:transparent;color:${dk?GRN:"#007AFF"};border:1px solid ${dk?`rgba(${LIMEA},.3)`:"rgba(0,122,255,.3)"};font-family:'Share Tech Mono',monospace;font-size:11px;padding:10px 12px;cursor:pointer;border-radius:${dk?"2px":"10px"};min-height:44px}
+    .btn-out:active{background:${dk?`rgba(${LIMEA},.08)`:"rgba(0,122,255,.06)"}}
     .btn-out.red{color:${RED};border-color:rgba(239,106,82,.35)}
     .pill{background:transparent;border:1px solid ${T.pillBorder};color:${T.pillText};font-family:'Share Tech Mono',monospace;font-size:10px;padding:5px 10px;cursor:pointer;min-height:36px;border-radius:${dk?"2px":"20px"}}
     .pill.on{background:${T.pillOnBg};border-color:${T.pillOnBorder};color:${T.pillOnText}}
     .toggle-wrap{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;min-height:44px}
-    .toggle-bg{width:44px;height:24px;border-radius:12px;background:${dk?"rgba(198,212,106,.08)":"rgba(120,120,128,.2)"};border:1px solid ${dk?"rgba(198,212,106,.2)":"transparent"};position:relative;transition:all .2s;flex-shrink:0}
-    .toggle-bg.on{background:${dk?"rgba(198,212,106,.22)":"#34C759"};border-color:${dk?"rgba(198,212,106,.5)":"transparent"}}
+    .toggle-bg{width:44px;height:24px;border-radius:12px;background:${dk?`rgba(${LIMEA},.08)`:"rgba(120,120,128,.2)"};border:1px solid ${dk?`rgba(${LIMEA},.2)`:"transparent"};position:relative;transition:all .2s;flex-shrink:0}
+    .toggle-bg.on{background:${dk?`rgba(${LIMEA},.22)`:"#34C759"};border-color:${dk?`rgba(${LIMEA},.5)`:"transparent"}}
     .toggle-knob{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:${dk?GRN:"#FFF"};transition:transform .2s;box-shadow:${dk?"none":"0 1px 3px rgba(0,0,0,.3)"}}
     .toggle-bg.on .toggle-knob{transform:translateX(20px)}
-    .unit-btn{background:transparent;font-family:'Barlow Condensed',sans-serif;font-size:9px;letter-spacing:.1em;padding:5px 12px;cursor:pointer;border:1px solid ${dk?"rgba(198,212,106,.2)":"rgba(0,0,0,.15)"};color:${dk?"rgba(198,212,106,.45)":"#8E8E93"};min-height:36px;border-radius:${dk?"2px":"8px"}}
+    .unit-btn{background:transparent;font-family:'Barlow Condensed',sans-serif;font-size:9px;letter-spacing:.1em;padding:5px 12px;cursor:pointer;border:1px solid ${dk?`rgba(${LIMEA},.2)`:"rgba(0,0,0,.15)"};color:${dk?`rgba(${LIMEA},.45)`:"#8E8E93"};min-height:36px;border-radius:${dk?"2px":"8px"}}
     .unit-btn.on{background:${dk?GRN:"#007AFF"};color:${dk?"#12150d":"#FFF"};border-color:${dk?GRN:"#007AFF"};font-weight:700}
     .scroll-panel{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px;padding-bottom:70px;background:${T.bg}}
     .bottom-nav{display:flex;border-top:1px solid ${T.navBorder};flex-shrink:0;background:${T.navBg}}
-    .bnav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px 6px;cursor:pointer;color:${dk?"rgba(198,212,106,.35)":"#8E8E93"};font-family:'Saira Stencil One',sans-serif;font-size:11px;letter-spacing:.1em;gap:4px;min-height:58px;border:none;border-top:2px solid transparent;background:transparent;transition:color .15s,border-color .15s}
+    .bnav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px 6px;cursor:pointer;color:${dk?`rgba(${LIMEA},.35)`:"#8E8E93"};font-family:'Saira Stencil One',sans-serif;font-size:11px;letter-spacing:.1em;gap:4px;min-height:58px;border:none;border-top:2px solid transparent;background:transparent;transition:color .15s,border-color .15s}
     .bnav-btn.on{color:${dk?GRN:"#007AFF"};border-top-color:${dk?GRN:"#007AFF"}}
     .bnav-btn .bn-icon{font-size:22px;line-height:1}
-    .scan{position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(198,212,106,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(198,212,106,.05) 1px,transparent 1px);background-size:24px 24px}
+    .scan{position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(${LIMEA},.05) 1px,transparent 1px),linear-gradient(90deg,rgba(${LIMEA},.05) 1px,transparent 1px);background-size:24px 24px}
     .brk-w{--c:#8d9a5b;border:1px solid #38412a;background-image:linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c));background-position:0 0,0 0,100% 0,100% 0,0 100%,0 100%,100% 100%,100% 100%;background-size:14px 2px,2px 14px,14px 2px,2px 14px,14px 2px,2px 14px,14px 2px,2px 14px;background-repeat:no-repeat;background-color:#1a1f13}
     .brk-card{--c:#8d9a5b}
     @keyframes cwSpin{to{transform:rotate(360deg)}}
@@ -1815,6 +2094,36 @@ export default function App(){
     @keyframes slideInPanel{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
     .panel-in{animation:slideInPanel .22s cubic-bezier(.25,.46,.45,.94)}
     ::-webkit-scrollbar{width:2px}::-webkit-scrollbar-thumb{background:${T.accentDim}}
+    ${FEATURES.ui2?`.ui2t,.ui2t *:not(svg):not(svg *){font-family:Inter,-apple-system,'Helvetica Neue',Arial,sans-serif!important}
+    .ui2t .orb{font-weight:800}
+    .ui2t .ui2-chrome{display:none!important}
+    .ui2on .ui2-hdr{display:none!important}
+    .ui2t .btn-prim{background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.04) 50%,rgba(0,0,0,.1)),linear-gradient(#d6d840,#a3a520)!important;color:#0a0a05!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:14px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 18px rgba(143,147,40,.3)!important}
+    .ui2t .scan{display:none!important}
+    .ui2t input[type=range]{accent-color:#cfd13a}
+    .ui2t{background:#08100b!important;box-shadow:none!important}
+    .ui2t .scroll-panel{background:radial-gradient(120% 60% at 50% 0%,#0b1a10 0%,#08100b 40%,#020a05 100%)!important;padding-bottom:16px!important}
+    .ui2cap .scroll-panel{padding:0!important}
+    .ui2t .ui2-hdr{background:#08100b!important;border-bottom:1px solid #1d2c20!important;padding-top:calc(env(safe-area-inset-top,0px) + 8px)!important}
+    .ui2t .card,.ui2t .brk-w{background:radial-gradient(120% 140% at 0% 0%,#14241a 0%,#0c1510 45%,#08100b 100%)!important;border-radius:16px!important;border-color:#22362a!important;box-shadow:0 10px 24px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06),inset 0 0 22px rgba(60,110,50,.07)}
+    .ui2t button,.ui2t input:not([type=range]):not([type=checkbox]),.ui2t select,.ui2t textarea{border-radius:12px}
+    .ui2t [style*="border: 1px solid"],.ui2t [style*="border: 2px solid"]{border-radius:14px}
+    .ui2t [style*="rgb(56, 65, 42)"]{border-color:#1d2c20!important}
+    .ui2t [style*="rgb(74, 85, 53)"]{border-color:#2a3a2c!important}
+    .ui2t [style*="rgb(141, 154, 91)"]{border-color:#1d2c20!important}
+    .ui2t [style*="color: rgb(154, 160, 122)"]{color:#8fa08f!important}
+    .ui2t [style*="color: rgb(220, 207, 166)"]{color:#f6f4e9!important}
+    .ui2t [style*="color: rgb(198, 212, 106)"]{color:#9cce5c!important}
+    .ui2t [style*="color: rgb(240, 180, 41)"]{color:#cfd13a!important}
+    .ui2t [style*="background: rgb(35, 42, 24)"],.ui2t [style*="background-color: rgb(35, 42, 24)"]{background:#101d0c!important}
+    .ui2t [style*="background: rgb(26, 31, 19)"],.ui2t [style*="background-color: rgb(26, 31, 19)"]{background:#0c1510!important}
+    .ui2t [style*="background: rgb(18, 21, 13)"],.ui2t [style*="background-color: rgb(18, 21, 13)"]{background:#08100b!important}
+    .ui2t [style*="background: rgb(198, 212, 106)"],.ui2t [style*="background-color: rgb(198, 212, 106)"]{background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.04) 50%,rgba(0,0,0,.1)),linear-gradient(#d6d840,#a3a520)!important;color:#0a0a05!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)!important}
+    .ui2t [style*="rgba(198, 212, 106"]{border-color:rgba(207,209,58,.35)}
+    .ui2on .scroll-panel{padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 12px;background:radial-gradient(120% 60% at 50% 0%,#0b1a10 0%,#08100b 40%,#020a05 100%)}
+    .ui2-range{-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;background:#2a3a2c;outline:none}
+    .ui2-range::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#cfd13a;border:2px solid #f6f4e9}
+    .ui2t .brk-w{background-image:none!important;border-radius:16px;border-color:#1d2c20!important}`:""}
     @media(min-width:600px){.widget-grid{grid-template-columns:1fr 1fr 1fr 1fr!important}}
   `}</style>
 
@@ -1823,31 +2132,29 @@ export default function App(){
     <div style={{position:"fixed",inset:0,background:"#12150d",zIndex:9999,
       display:"flex",flexDirection:"column",alignItems:"center",
       opacity:splashFade?0:1,transition:"opacity .7s",pointerEvents:splashFade?"none":"all"}}>
-      <div style={{width:"100%",height:10,background:"repeating-linear-gradient(-45deg,#f0b429 0 10px,#12150d 10px 20px)"}}/>
+      <div style={{width:"100%",height:10,background:`repeating-linear-gradient(-45deg,${AMB} 0 10px,#12150d 10px 20px)`}}/>
       <div className="scan"/>
       <div style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",position:"relative",zIndex:1}}>
-        <svg width="220" height="220" viewBox="0 0 512 512" fill="none" role="img" aria-label="VEGA">
-          <path d="M40 112V40H112M400 40H472V112M472 400V472H400M112 472H40V400" stroke="#8d9a5b" strokeWidth="8"/>
-          <path d="M256 52L460 256L256 460L52 256Z" stroke="#c6d46a" strokeWidth="10"/>
-          <path d="M256 112L400 256L256 400L112 256Z" stroke="#4a5535" strokeWidth="4" strokeDasharray="6 10"/>
-          <path d="M256 16V104M256 408V496M16 256H104M408 256H496" stroke="#dccfa6" strokeWidth="8"/>
-          <path d="M256 168L274 238L344 256L274 274L256 344L238 274L168 256L238 238Z" fill="#f0b429"/>
-          <circle cx="256" cy="256" r="9" fill="#12150d"/>
-        </svg>
-        <div className="orb" style={{fontSize:44,letterSpacing:".22em",color:"#dccfa6",marginTop:28,paddingLeft:"0.22em"}}>V·E·G·A</div>
-        <div style={{fontFamily:"'Barlow Condensed',sans-serif",fontWeight:600,fontSize:13,letterSpacing:".22em",color:"#9aa07a",marginTop:10,textAlign:"center",lineHeight:1.4}}>
-          VELOCITY · ENVIRONMENT<br/>GUIDANCE · ASSISTANCE
-        </div>
+        <img src={bullLogoCompleto} alt="B.U.L.L." style={{width:"min(300px,78vw)",height:"auto"}}/>
         <div style={{fontFamily:"'Share Tech Mono',monospace",fontSize:11,color:"#9aa07a",marginTop:26}}>SHOOTING LABS // MK.IV</div>
       </div>
     </div>
   )}
 
-  <div className="vg-root">
+  <div className={`vg-root${FEATURES.ui2?" ui2t":""}${(!activePanel||activePanel==="stage"||activePanel==="wind")?" ui2on":""}${mainTab==="session"&&sessMode==="capture"&&!activePanel?" ui2cap":""}`} style={FEATURES.ui2&&bright<1?{"--ui2-dim":1-bright}:undefined}>
+    {home2On&&<Suspense fallback={null}><Home2 h={home2Props}/></Suspense>}
+    {stageBullProps&&<ArmBoundary name="STAGE" onHome={goHome}><Suspense fallback={null}><StageBull h={stageBullProps}/></Suspense></ArmBoundary>}
+    {ARM&&(armPageOn||home2On)&&<div aria-hidden="true" style={{position:"fixed",inset:0,zIndex:50,pointerEvents:"none",opacity:(armPageOn&&mainTab==="mappa")?.05:.1,background:`url(${toroUrl}) center/min(80vw,calc(66vh*1.077)) auto no-repeat`}}/>}
+    {ventoBullProps&&<ArmBoundary name="VENTO" onHome={goHome}><Suspense fallback={null}><VentoBull h={ventoBullProps}/></Suspense></ArmBoundary>}
+    {mapBullProps&&<ArmBoundary name="MAPPA" onHome={goHome}><Suspense fallback={null}><MapBull h={mapBullProps}/></Suspense></ArmBoundary>}
+    {squadBullProps&&<ArmBoundary name="SQUADRA" onHome={goHome}><Suspense fallback={null}><SquadBull h={squadBullProps}/></Suspense></ArmBoundary>}
+    {armSoonProps&&<Suspense fallback={null}><ArmSoon h={armSoonProps}/></Suspense>}
+    {profili2Props&&<Suspense fallback={null}><Profili2 h={profili2Props}/></Suspense>}
+    {!home2On&&!profili2Props&&!armPageOn&&<>
     {T.scan&&<div className="scan"/>}
 
     {/* ═══ HEADER ═══ */}
-    <div style={{padding:"6px 12px",borderBottom:`1px solid ${T.hdrBorder}`,background:T.hdrBg,
+    <div className="ui2-hdr" style={{padding:"6px 12px",borderBottom:`1px solid ${T.hdrBorder}`,background:T.hdrBg,
       display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0,gap:8,minHeight:48}}>
 
       {activePanel?(
@@ -1855,7 +2162,7 @@ export default function App(){
           onClick={()=>setActivePanel(null)}>‹ {mainTab==="profiles"?t("PROFILI"):"HOME"}</button>
       ):(
         <div style={{display:"flex",alignItems:"center",gap:8}}>
-          <div className="orb glow-t" style={{fontSize:14,letterSpacing:".3em",fontWeight:900,color:T.grn}}>V·E·G·A</div>
+          <div className="glow-t" style={{fontFamily:"'Saira Stencil One',sans-serif",fontSize:15,letterSpacing:".18em",color:T.grn}}>B.U.L.L.</div>
           {stageActive&&(
             <span style={{fontSize:10,color:AMB,fontFamily:"'Saira Stencil One',sans-serif",animation:"bleBlip 1.2s infinite"}}>● STAGE</span>
           )}
@@ -1881,9 +2188,9 @@ export default function App(){
     {/* Voice bar — resta visibile anche a stage/voce "idle" se il mic è morto: prima spariva
         insieme a ogni altro indicatore, lasciando il problema invisibile finché non si parlava a vuoto */}
     {(voiceTranscript||voiceState!=="idle"||voiceHealth==="dead"||(stageActive||stagePending||gara)||!HAS_SPEECH)&&(
-      <div style={{fontSize:11,textAlign:"center",padding:"3px 12px",
-        borderBottom:`1px solid ${voiceHealth==="dead"?"rgba(239,106,82,.35)":stageActive?"rgba(240,180,41,.15)":stagePending?"rgba(143,184,196,.15)":T.hdrBorder}`,
-        background:voiceHealth==="dead"?(dk?"rgba(20,0,2,.95)":"rgba(239,106,82,.08)"):stageActive?(dk?"rgba(26,31,19,.9)":"rgba(240,180,41,.06)"):stagePending?(dk?"rgba(26,31,19,.95)":"rgba(143,184,196,.06)"):T.voiceBarBg,
+      <div className="ui2-chrome" style={{fontSize:11,textAlign:"center",padding:"3px 12px",
+        borderBottom:`1px solid ${voiceHealth==="dead"?"rgba(239,106,82,.35)":stageActive?`rgba(${AMBRGB},.15)`:stagePending?"rgba(143,184,196,.15)":T.hdrBorder}`,
+        background:voiceHealth==="dead"?(dk?"rgba(20,0,2,.95)":"rgba(239,106,82,.08)"):stageActive?(dk?"rgba(26,31,19,.9)":`rgba(${AMBRGB},.06)`):stagePending?(dk?"rgba(26,31,19,.95)":"rgba(143,184,196,.06)"):T.voiceBarBg,
         color:voiceHealth==="dead"?RED:stageActive?AMB:stagePending?CYN:T.textDim}}>
         <div style={{flex:1,display:HAS_SPEECH?"block":"none"}}>
           {voiceHealth==="dead"
@@ -1901,8 +2208,8 @@ export default function App(){
         {HAS_SPEECH&&(
         <button
           onClick={resetVoice}
-          style={{background:"transparent",border:`1px solid ${voiceHealth==="dead"?"rgba(239,106,82,.5)":dk?"rgba(198,212,106,.2)":"rgba(0,0,0,.15)"}`,
-            borderRadius:4,color:voiceHealth==="dead"?RED:dk?"rgba(198,212,106,.5)":"#8E8E93",fontSize:10,padding:"3px 8px",
+          style={{background:"transparent",border:`1px solid ${voiceHealth==="dead"?"rgba(239,106,82,.5)":dk?`rgba(${LIMEA},.2)`:"rgba(0,0,0,.15)"}`,
+            borderRadius:4,color:voiceHealth==="dead"?RED:dk?`rgba(${LIMEA},.5)`:"#8E8E93",fontSize:10,padding:"3px 8px",
             cursor:"pointer",flexShrink:0,letterSpacing:".05em",fontFamily:"'Share Tech Mono',monospace",minHeight:28}}
           >⟳ MIC</button>
         )}
@@ -1967,7 +2274,7 @@ export default function App(){
         const mic=audioDb>-100?Math.max(0,Math.min(100,(audioDb+60)/60*100)):0
         return(
           <div style={{display:"flex",flexDirection:"column",gap:10,minHeight:"100%"}}>
-            <div style={{height:10,margin:"-12px -12px 0",background:"repeating-linear-gradient(-45deg,#f0b429 0 10px,#12150d 10px 20px)"}}/>
+            <div style={{height:10,margin:"-12px -12px 0",background:`repeating-linear-gradient(-45deg,${AMB} 0 10px,#12150d 10px 20px)`}}/>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>
               <div style={{minWidth:0}}>
                 <div style={{margin:0,fontSize:20,letterSpacing:".1em",lineHeight:1.05,fontFamily:"'Saira Stencil One',sans-serif",color:"#dccfa6",textTransform:"uppercase",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{currentStage.name}</div>
@@ -2159,7 +2466,7 @@ export default function App(){
                       {Math.abs(curSol.windMoa)>0.2&&<div style={{fontSize:9,color:CYN}}>{signW(curSol.windMoa)}</div>}
                     </>
                   )}
-                  <div style={{fontSize:11,color:"rgba(240,180,41,.6)",marginTop:4}}>{t(curTarget.pos)}</div>
+                  <div style={{fontSize:11,color:`rgba(${AMBRGB},.6)`,marginTop:4}}>{t(curTarget.pos)}</div>
                   <ShotDots total={curTarget.shots} remaining={shotsLeft}/>
                 </div>
               ):stagePending&&currentStage?(
@@ -2187,7 +2494,7 @@ export default function App(){
                         {gara.stages[gara.currentIdx]?.name?.slice(0,20)}
                       </div>
                       {!stageActive&&<div style={{fontSize:10,color:"rgba(185,160,212,.4)",marginTop:4}}>
-                        "Vega next"
+                        "Bull next"
                       </div>}
                     </>
                   ):(
@@ -2407,7 +2714,7 @@ export default function App(){
                 ))}
               </div>
               {!sol.supersonic&&(
-                <div style={{padding:"8px 10px",background:"rgba(240,180,41,.05)",border:"1px solid rgba(240,180,41,.2)",fontSize:9,color:AMB,marginBottom:8}}>
+                <div style={{padding:"8px 10px",background:`rgba(${AMBRGB},.05)`,border:`1px solid rgba(${AMBRGB},.2)`,fontSize:9,color:AMB,marginBottom:8}}>
                   {t("⚠ SUBSONICO A")} {dist}m
                 </div>
               )}
@@ -2442,6 +2749,7 @@ export default function App(){
       {/* ═══ PANNELLO VENTO ═══ */}
       {mainTab==="home"&&activePanel==="wind"&&(
         <>
+          {FEATURES.ui2&&<Page2Head title={t("Vento")} right={<div style={{width:150}}><Page2Seg options={[["MOA","MOA"],["MRAD","MRAD"]]} value={unit} onChange={setUnit}/></div>}/>}
           <div className="card">
             <div className="lbl" style={{marginBottom:8}}>{t("VENTO · trascina la freccia")}</div>
             <div style={{display:"flex",flexDirection:"column",gap:8,alignItems:"center"}}>
@@ -2477,6 +2785,53 @@ export default function App(){
               ))}
             </div>
           </div>
+          {FEATURES.ui2&&(
+            <>
+              <div style={{...p2lab,margin:"6px 4px 8px"}}>{t("Dispositivi")}</div>
+              <div style={{...p2card,...(bleConnected?p2gold:{}),padding:"12px 14px"}}>
+                <div style={{display:"flex",alignItems:"center",gap:12}}>
+                  <div style={{width:46,height:46,borderRadius:14,border:`1px solid ${bleConnected?"#6f7221":"#2a3a2d"}`,background:"#0c1510",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={bleConnected?"#cfd13a":"#8fa08f"} strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="2"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/></svg>
+                  </div>
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{fontWeight:700,fontSize:15}}>{t("Calypso · anemometro")}</div>
+                    <div style={{fontSize:12,color:bleConnected?"#9cce5c":"#8fa08f",marginTop:2}}><i style={{display:"inline-block",width:8,height:8,borderRadius:4,marginRight:6,background:bleConnected?"#9cce5c":"#6b756b",boxShadow:bleConnected?"0 0 8px #9cce5c":"none"}}/>
+                      {bleConnected?`${t("Connesso")}${bleName?" · "+bleName:""}${rawLog?" · "+t("nessun dato vento"):""}`:t("Non connesso")}</div>
+                  </div>
+                  <button onClick={bleConnected?disconnectCalypso:connectCalypso} className={bleConnected?"btn-out":"btn-prim"} style={{width:112,height:40,fontSize:12,letterSpacing:".08em"}}>{bleConnected?t("SCOLLEGA"):t("CONNETTI")}</button>
+                </div>
+                {bleError&&<div style={{fontSize:11,color:AMB,marginTop:10}}>{bleError}</div>}
+                {rawLog&&<CalypsoRawLog lines={rawLog} onMark={()=>pushRaw("--- SEGNO ---")} onClear={()=>setRawLog([])}/>}
+              </div>
+              <div style={{...p2card,...(visorOn?p2gold:{}),padding:"12px 14px"}}>
+                <div style={{display:"flex",alignItems:"center",gap:12}}>
+                  <div style={{width:46,height:46,borderRadius:14,border:`1px solid ${visorOn?"#6f7221":"#2a3a2d"}`,background:"#0c1510",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={visorOn?"#cfd13a":"#8fa08f"} strokeWidth="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></svg>
+                  </div>
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{fontWeight:700,fontSize:15}}>{t("Vision · visore")}</div>
+                    <div style={{fontSize:12,color:visorOn?"#9cce5c":"#8fa08f",marginTop:2}}><i style={{display:"inline-block",width:8,height:8,borderRadius:4,marginRight:6,background:visorOn?"#9cce5c":"#6b756b",boxShadow:visorOn?"0 0 8px #9cce5c":"none"}}/>
+                      {visorOn?`${t("Connesso")}${visorBat!=null?" · "+t("batteria")+" "+visorBat+"%":""}`:t("Non connesso")}</div>
+                  </div>
+                  <button onClick={toggleVisor} className={visorOn?"btn-out":"btn-prim"} style={{width:112,height:40,fontSize:12,letterSpacing:".08em"}}>{visorOn?t("SCOLLEGA"):t("CONNETTI")}</button>
+                </div>
+                {visorError&&<div style={{fontSize:11,color:AMB,marginTop:10}}>{visorError}</div>}
+              </div>
+              <div style={{...p2card,...(watchFresh!=null?p2gold:{}),padding:"12px 14px"}}>
+                <div style={{display:"flex",alignItems:"center",gap:12}}>
+                  <div style={{width:46,height:46,borderRadius:14,border:"1px solid #2a3a2d",background:"#0c1510",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8fa08f" strokeWidth="1.8"><rect x="7" y="5" width="10" height="14" rx="3"/></svg>
+                  </div>
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{fontWeight:700,fontSize:15}}>Apple Watch</div>
+                    <div style={{fontSize:12,color:watchLink.reachable?"#9cce5c":"#8fa08f",marginTop:2}}><i style={{display:"inline-block",width:8,height:8,borderRadius:4,marginRight:6,background:watchLink.reachable?"#9cce5c":"#6b756b"}}/>{watchLink.reachable?(watchFresh!=null?t("Collegato · fonte cant"):t("Collegato")):watchLink.paired===false?t("Nessun Watch abbinato"):watchLink.installed===false?t("App B.U.L.L. non installata sul Watch"):watchLink.paired?t("Non raggiungibile: apri VEGA sul Watch"):t("Non collegato")}</div>
+                  </div>
+                </div>
+              </div>
+              <div style={{fontSize:12,color:"#8fa08f",margin:"2px 4px 10px",lineHeight:1.5}}>{t("Il cant usa il Watch se collegato, altrimenti il Visore; i loro sensori prevalgono su quelli del telefono. Senza dispositivi il ring sul bordo usa il sensore interno; con un dispositivo collegato il ring si disattiva.")}</div>
+            </>
+          )}
+          {!FEATURES.ui2&&(<>
           <div className="card" style={{textAlign:"center"}}>
             <div className="lbl" style={{marginBottom:12}}>CALYPSO BLE</div>
             {/* Immagine/icona circolare con bordo stato */}
@@ -2531,6 +2886,7 @@ export default function App(){
             </div>
             {visorError&&<div style={{fontSize:11,color:AMB,marginTop:10}}>{visorError}</div>}
           </div>
+          </>)}
           <div className="card">
             <div className="lbl" style={{marginBottom:8}}>{t("ATMOSFERA")}</div>
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
@@ -2563,6 +2919,7 @@ export default function App(){
       )}
 
       {/* ═══ PANNELLO STAGE ═══ */}
+      {stage2Props&&<Suspense fallback={null}><Stage2 h={stage2Props}/></Suspense>}
       {mainTab==="home"&&activePanel==="stage"&&(
         <>
           {/* GARA ATTIVA / CARICATA */}
@@ -2612,7 +2969,7 @@ export default function App(){
                   }}>{t("RICOSTRUISCI")}</button>
               </div>
               <div style={{fontSize:10,color:"rgba(185,160,212,.4)",marginTop:8,lineHeight:1.7}}>
-                {t("Voce: \"Vega avvia gara\" · \"Vega next\" · \"Vega stato gara\" · \"Vega annulla gara\"")}
+                {t("Voce: \"Bull avvia gara\" · \"Bull next\" · \"Bull stato gara\" · \"Bull annulla gara\"")}
               </div>
             </div>
           )}
@@ -2673,13 +3030,23 @@ export default function App(){
                     style={{flex:1,height:40,border:"1px solid #38412a",background:"#1a1f13",color:"#dccfa6",fontFamily:"'Share Tech Mono',monospace",fontSize:13,padding:"0 6px"}}>
                     {["Prono","In ginocchio","Seduto","In piedi","Barricata SX","Barricata DX"].map(o=><option key={o} value={o}>{t(o)}</option>)}
                   </select>
+                  <select value={r.type||"circle"} aria-label={t("Tipo bersaglio T{0}", i+1)} onChange={e=>setBRows(rs=>rs.map(x=>x.id===r.id?{...x,type:e.target.value}:x))}
+                    style={{width:92,height:40,border:"1px solid #38412a",background:"#1a1f13",color:"#dccfa6",fontFamily:"'Share Tech Mono',monospace",fontSize:13,padding:"0 4px"}}>
+                    {[["circle","Circolare"],["square","Quadrato"],["figure","Figura"],["steel","Steel"]].map(([k,l])=><option key={k} value={k}>{t(l)}</option>)}
+                  </select>
+                  <label style={{width:62,height:40,border:"1px solid #38412a",background:"#1a1f13",display:"flex",alignItems:"center",justifyContent:"center",gap:2}}>
+                    <input type="text" inputMode="numeric" value={r.dia||""} placeholder="Ø" aria-label={t("Diametro cm T{0}", i+1)}
+                      onChange={e=>{const v=e.target.value.replace(/\D/g,"").slice(0,3);setBRows(rs=>rs.map(x=>x.id===r.id?{...x,dia:v}:x))}}
+                      style={{width:30,border:0,background:"transparent",outline:0,textAlign:"right",color:"#dccfa6",fontFamily:"'Share Tech Mono',monospace",fontSize:14,padding:0}}/>
+                    <span style={{fontSize:11,color:"#9aa07a"}}>cm</span>
+                  </label>
                   <button aria-label={t("Rimuovi bersaglio")} disabled={bRows.length<2} onClick={()=>setBRows(rs=>rs.filter(x=>x.id!==r.id))}
                     style={{width:44,height:40,border:`1px solid ${RED}`,background:"transparent",color:RED,fontSize:16,cursor:"pointer",opacity:bRows.length<2?.3:1}}>×</button>
                 </div>
               </div>
             ))}
-            <button onClick={()=>setBRows(rs=>{const l=rs[rs.length-1];return[...rs,{id:Date.now(),dist:l?+l.dist+25:100,shots:l?l.shots:1,pos:l?l.pos:"Prono"}]})}
-              style={{height:44,border:"1px dashed #4a5535",background:"transparent",color:"#c6d46a",fontFamily:"'Barlow Condensed',sans-serif",fontWeight:700,letterSpacing:".18em",fontSize:14,cursor:"pointer"}}>{t("+ AGGIUNGI BERSAGLIO")}</button>
+            <button onClick={()=>setBRows(rs=>{const l=rs[rs.length-1];return[...rs,{id:Date.now(),dist:l?+l.dist+25:100,shots:l?l.shots:1,pos:l?l.pos:"Prono",type:l?l.type:"circle",dia:l?l.dia:""}]})}
+              style={{height:44,border:"1px dashed #4a5535",background:"transparent",color:GRN,fontFamily:"'Barlow Condensed',sans-serif",fontWeight:700,letterSpacing:".18em",fontSize:14,cursor:"pointer"}}>{t("+ AGGIUNGI BERSAGLIO")}</button>
             <div style={{display:"flex",gap:8}}>
               <button onClick={saveBuiltStage}
                 style={{flex:1,height:52,border:`1px solid ${GRN}`,background:"transparent",color:GRN,fontFamily:"'Barlow Condensed',sans-serif",fontWeight:700,letterSpacing:".18em",fontSize:15,cursor:"pointer"}}>{t("SALVA")}</button>
@@ -2694,7 +3061,7 @@ export default function App(){
               <div style={{fontSize:12,letterSpacing:".18em",fontWeight:600,color:"#9aa07a",fontFamily:"'Barlow Condensed',sans-serif",marginBottom:8}}>{t("I TUOI STAGE —")} {stages.filter(x=>x.id>5).length}</div>
               {stages.filter(x=>x.id>5).map(x=>(
                 <div key={x.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,padding:"8px 10px",marginBottom:5,
-                  border:`1px solid ${currentStage?.id===x.id?"rgba(240,180,41,.5)":"#38412a"}`}}>
+                  border:`1px solid ${currentStage?.id===x.id?`rgba(${AMBRGB},.5)`:"#38412a"}`}}>
                   <div style={{minWidth:0,flex:1,cursor:"pointer"}} onClick={()=>loadStage(x)}>
                     <div style={{fontSize:14,color:currentStage?.id===x.id?AMB:"#dccfa6",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",fontFamily:"'Share Tech Mono',monospace"}}>{x.name}</div>
                     <div style={{fontSize:11,color:"#9aa07a",marginTop:2,fontFamily:"'Share Tech Mono',monospace"}}>{x.targets.map(t=>t.dist).join(" · ")} M</div>
@@ -2758,7 +3125,7 @@ export default function App(){
             {/* Messaggio errore / stato */}
             {bleError&&(
               <div style={{fontSize:11,color:AMB,marginTop:8,padding:"5px 8px",
-                background:"rgba(240,180,41,.04)",border:"1px solid rgba(240,180,41,.15)",borderRadius:3}}>
+                background:`rgba(${AMBRGB},.04)`,border:`1px solid rgba(${AMBRGB},.15)`,borderRadius:3}}>
                 {bleError}
               </div>
             )}
@@ -2771,8 +3138,8 @@ export default function App(){
               <div className="lbl" style={{marginBottom:6}}>DOPE CARD — {currentStage.name}</div>
               {stageSols.map((s,i)=>(
                 <div key={s.id} style={{display:"grid",gridTemplateColumns:"24px 44px 1fr 1fr 42px",gap:4,
-                  padding:"7px 6px",border:`1px solid ${i===tgtIdx&&stageActive?"rgba(240,180,41,.4)":grna(.06)}`,
-                  background:i===tgtIdx&&stageActive?"rgba(240,180,41,.04)":"transparent",
+                  padding:"7px 6px",border:`1px solid ${i===tgtIdx&&stageActive?`rgba(${AMBRGB},.4)`:grna(.06)}`,
+                  background:i===tgtIdx&&stageActive?`rgba(${AMBRGB},.04)`:"transparent",
                   marginBottom:2,cursor:"pointer",borderRadius:2}} onClick={()=>{setDist(s.dist);setActivePanel(null)}}>
                   <div className="orb" style={{fontSize:9,color:i===tgtIdx&&stageActive?AMB:grna(.35)}}>T{s.id}</div>
                   <div className="orb" style={{fontSize:11,color:i===tgtIdx&&stageActive?AMB:T.grn}}>{s.dist}m</div>
@@ -2985,8 +3352,8 @@ export default function App(){
                   {rows.map(r=>(
                     <div key={r.id} style={{display:"grid",gridTemplateColumns:"44px 1fr 1fr 1fr 36px",gap:3,
                       padding:"6px 4px",marginBottom:2,borderRadius:3,
-                      background:r.delta!=null&&Math.abs(r.delta)>0.3?"rgba(240,180,41,.04)":"rgba(185,160,212,.02)",
-                      border:`1px solid ${r.delta!=null&&Math.abs(r.delta)>0.5?"rgba(239,106,82,.3)":r.delta!=null&&Math.abs(r.delta)>0.2?"rgba(240,180,41,.25)":"rgba(185,160,212,.1)"}`}}>
+                      background:r.delta!=null&&Math.abs(r.delta)>0.3?`rgba(${AMBRGB},.04)`:"rgba(185,160,212,.02)",
+                      border:`1px solid ${r.delta!=null&&Math.abs(r.delta)>0.5?"rgba(239,106,82,.3)":r.delta!=null&&Math.abs(r.delta)>0.2?`rgba(${AMBRGB},.25)`:"rgba(185,160,212,.1)"}`}}>
                       <div className="orb" style={{fontSize:11,color:PRP,textAlign:"center"}}>{r.dist}m</div>
                       <div className="orb" style={{fontSize:11,color:"rgba(185,160,212,.6)",textAlign:"center"}}>{r.pred!=null?r.pred.toFixed(3):"—"}</div>
                       <div className="orb" style={{fontSize:11,color:T.grn,textAlign:"center"}}>{r.meas.toFixed(3)}</div>
@@ -3037,7 +3404,7 @@ export default function App(){
       })()}
 
       {/* ═══ TAB PROFILI ═══ */}
-      {mainTab==="profiles"&&!activePanel&&(
+      {mainTab==="profiles"&&!activePanel&&!FEATURES.ui2&&(
         <>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
             <div className="lbl">{t("PROFILI FUCILE — max 10")}</div>
@@ -3051,26 +3418,26 @@ export default function App(){
           </div>
           {profiles.length===0&&(
             <div className="card" style={{textAlign:"center",padding:"30px"}}>
-              <div style={{fontSize:30,color:dk?"rgba(198,212,106,.1)":T.textDim,marginBottom:10}}>⊙</div>
-              <div style={{fontSize:10,color:dk?"rgba(198,212,106,.3)":T.textDim}}>{t("Nessun profilo.")}<br/>{t("Crea il tuo setup fucile.")}</div>
+              <div style={{fontSize:30,color:dk?`rgba(${LIMEA},.1)`:T.textDim,marginBottom:10}}>⊙</div>
+              <div style={{fontSize:10,color:dk?`rgba(${LIMEA},.3)`:T.textDim}}>{t("Nessun profilo.")}<br/>{t("Crea il tuo setup fucile.")}</div>
             </div>
           )}
           {profiles.map(p=>(
             <div key={p.id} style={{
-              padding:"12px",border:`1px solid ${activeProfileId===p.id?(dk?"rgba(198,212,106,.5)":T.accent):(dk?"rgba(198,212,106,.12)":T.cardBorder)}`,
-              background:activeProfileId===p.id?(dk?"rgba(198,212,106,.06)":"rgba(0,122,255,.05)"):(dk?"rgba(198,212,106,.02)":T.card),
-              marginBottom:8,borderRadius:dk?2:12}}>
+              padding:"12px",border:`1px solid ${activeProfileId===p.id?(dk?`rgba(${LIMEA},.5)`:T.accent):(dk?`rgba(${LIMEA},.12)`:T.cardBorder)}`,
+              background:activeProfileId===p.id?(dk?`rgba(${LIMEA},.06)`:"rgba(0,122,255,.05)"):(dk?`rgba(${LIMEA},.02)`:T.card),
+              marginBottom:8,borderRadius:(dk&&!FEATURES.ui2)?2:12}}>
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
                 <div style={{flex:1,minWidth:0}}>
                   <div style={{fontSize:13,color:activeProfileId===p.id?T.grn:AMB,fontFamily:"'Saira Stencil One',sans-serif",
                     overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{p.name||"—"}</div>
-                  <div style={{fontSize:11,color:dk?"rgba(198,212,106,.45)":T.textDim,marginTop:3}}>
+                  <div style={{fontSize:11,color:dk?`rgba(${LIMEA},.45)`:T.textDim,marginTop:3}}>
                     {p.caliber} · {p.ammoKey} · ◎{p.zeroM}m
                   </div>
                   <div style={{fontSize:11,color:dk?"rgba(143,184,196,.45)":CYN,marginTop:2}}>
                     {p.scopeName||"—"} · {p.scopePlane} · h={p.scopeHeightCm}cm · {p.reticleType} {p.clickValue}cl
                   </div>
-                  <div style={{fontSize:10,color:dk?"rgba(198,212,106,.3)":T.textDim,marginTop:2}}>
+                  <div style={{fontSize:10,color:dk?`rgba(${LIMEA},.3)`:T.textDim,marginTop:2}}>
                     {t("Canna:")} {p.barrelLengthIn}" · Twist: 1:{p.twistDen}
                     {p.mvMs?" · MV:"+p.mvMs+"m/s":""}
                   </div>
@@ -3138,6 +3505,10 @@ export default function App(){
           <div style={{marginBottom:10}}>
             <div style={LBL}>{t("NOME PROFILO")}</div>
             <input style={IN} type="text" placeholder={t("es. Bergara B14 .22LR")} value={ep.name} onChange={set("name")}/>
+          </div>
+          <div style={{marginBottom:10}}>
+            <div style={LBL}>{t("FUCILE")}</div>
+            <input style={IN} type="text" placeholder={t("es. CZ 457")} value={ep.rifle??""} onChange={set("rifle")}/>
           </div>
 
           {/* ── Bullet Data ── */}
@@ -3233,8 +3604,8 @@ export default function App(){
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:10}}>
               <div>
                 <div style={LBL}>{t("CARABINA")}</div>
-                <GearSelect label={t("Carabina")} style={IN} options={RIFLES} value={ep.rifleName}
-                  onChange={v=>setEditingProfile(p=>({...p,rifleName:v}))}/>
+                <GearSelect label={t("Carabina")} style={IN} options={RIFLES} value={ep.rifleName||ep.rifle||""}
+                  onChange={v=>setEditingProfile(p=>({...p,rifleName:v,rifle:p.rifle||v}))}/>
               </div>
               <div>
                 <div style={LBL}>{t("CANNA (POLLICI)")}</div>
@@ -3293,7 +3664,7 @@ export default function App(){
             </div>
             {/* Stability factor display */}
             <div style={LBL}>{t("FATTORE DI STABILITÀ (livello del mare)")}</div>
-            <div style={{background:"rgba(0,0,0,.3)",border:"1px solid rgba(240,180,41,.2)",borderRadius:4,
+            <div style={{background:"rgba(0,0,0,.3)",border:`1px solid rgba(${AMBRGB},.2)`,borderRadius:4,
               padding:"12px",textAlign:"center"}}>
               <span style={{fontFamily:"'Saira Stencil One',sans-serif",fontSize:16,color:AMB}}>
                 Sg = {Sg!==null?Sg:"—"}
@@ -3578,9 +3949,10 @@ export default function App(){
         )
       })()}
 
-      {FEATURES.session&&mainTab==="session"&&<Suspense fallback={null}><SessionTab info={sessionInfo}/></Suspense>}
+      {FEATURES.session&&mainTab==="session"&&<Suspense fallback={null}><SessionTab info={sessionInfo} onMode={setSessMode}/></Suspense>}
 
       {/* ═══ TAB SETUP ═══ */}
+      {FEATURES.ui2&&mainTab==="reticle"&&<Page2Head title={t("Reticolo")}/>}
       {mainTab==="reticle"&&(
         <ReticleTab rows={retRows} unit={unit} targets={retTargets} setTargets={setRetTargets}
           selected={retSel} onSelect={t=>{setRetSel(t.id);if(!stageRef.current){setDist(t.dist);distRef.current=t.dist}}}
@@ -3591,23 +3963,24 @@ export default function App(){
           onToggleCard={id=>setCardOff(list=>list.includes(id)?list.filter(x=>x!==id):[...list,id])}/>
       )}
 
+      {setup2Props&&<Suspense fallback={null}><Setup2 h={setup2Props}/></Suspense>}
       {mainTab==="setup"&&<ShareSection onConsent={answerShare}/>}
       {mainTab==="setup"&&(()=>{
         // Colori Setup — adattivi al tema corrente
-        const SB = dk ? "rgba(143,184,196,.9)" : "#007AFF"
+        const SB = dk ? (FEATURES.ui2?"#8fa08f":"rgba(143,184,196,.9)") : "#007AFF"
         const ST = T.text
         const SG = T.textDim
-        const SF = dk ? "rgba(198,212,106,.04)" : "#F2F2F7"
+        const SF = dk ? `rgba(${LIMEA},.04)` : "#F2F2F7"
         const SL={fontSize:12,color:SB,fontFamily:"'Share Tech Mono',monospace",letterSpacing:".05em",marginBottom:4,fontWeight:600}
-        const SC={background:T.card,border:`1px solid ${T.cardBorder}`,borderRadius:dk?4:12,padding:"16px",marginBottom:12,
+        const SC={background:T.card,border:`1px solid ${T.cardBorder}`,borderRadius:(dk&&!FEATURES.ui2)?4:12,padding:"16px",marginBottom:12,
           boxShadow:dk?"none":"0 1px 3px rgba(0,0,0,.06)"}
         const SH={fontFamily:"'Share Tech Mono',monospace",fontSize:13,color:ST,fontWeight:700,
           letterSpacing:".08em",marginBottom:14,paddingBottom:10,borderBottom:`1px solid ${T.cardBorder}`}
-        const SI={background:T.inputBg,border:`1px solid ${T.inputBorder}`,borderRadius:dk?4:10,
+        const SI={background:T.inputBg,border:`1px solid ${T.inputBorder}`,borderRadius:(dk&&!FEATURES.ui2)?4:10,
           color:T.inputText,fontFamily:"'Share Tech Mono',monospace",fontSize:14,padding:"11px 14px",
           width:"100%",boxSizing:"border-box",minHeight:44,outline:"none"}
         const SR={display:"flex",alignItems:"center",background:T.inputBg,
-          border:`1px solid ${T.inputBorder}`,borderRadius:dk?4:10,overflow:"hidden"}
+          border:`1px solid ${T.inputBorder}`,borderRadius:(dk&&!FEATURES.ui2)?4:10,overflow:"hidden"}
         const SRF={...SI,border:"none",background:"transparent",flex:1}
         const SRU={fontSize:10,color:SG,fontFamily:"'Share Tech Mono',monospace",
           padding:"0 12px",alignSelf:"stretch",display:"flex",alignItems:"center",
@@ -3617,17 +3990,17 @@ export default function App(){
             padding:"12px 0",borderBottom:`1px solid ${T.cardBorder}`}}>
             <span style={{color:ST,fontSize:14,fontFamily:"'Share Tech Mono',monospace"}}>{label}</span>
             <div onClick={onChange} style={{width:51,height:31,borderRadius:16,cursor:"pointer",
-              position:"relative",background:val?(dk?"rgba(198,212,106,.35)":"#34C759"):(dk?"rgba(198,212,106,.08)":"rgba(120,120,128,.2)"),
-              border:`1px solid ${val?(dk?"rgba(198,212,106,.5)":"transparent"):(dk?"rgba(198,212,106,.15)":"transparent")}`,
+              position:"relative",background:val?(dk?`rgba(${LIMEA},.35)`:"#34C759"):(dk?`rgba(${LIMEA},.08)`:"rgba(120,120,128,.2)"),
+              border:`1px solid ${val?(dk?`rgba(${LIMEA},.5)`:"transparent"):(dk?`rgba(${LIMEA},.15)`:"transparent")}`,
               transition:"background .2s",flexShrink:0}}>
               <div style={{position:"absolute",top:2,left:val?22:2,width:27,height:27,borderRadius:"50%",
-                background:val?(dk?GRN:"#FFF"):(dk?"rgba(198,212,106,.6)":"#FFF"),transition:"left .2s",
+                background:val?(dk?GRN:"#FFF"):(dk?`rgba(${LIMEA},.6)`:"#FFF"),transition:"left .2s",
                 boxShadow:dk?"none":"0 2px 6px rgba(0,0,0,.25)"}}/>
             </div>
           </div>
         )
         const SBtn=({active,onClick,children,style={}})=>(
-          <button onClick={onClick} style={{padding:"9px 18px",borderRadius:dk?4:20,cursor:"pointer",
+          <button onClick={onClick} style={{padding:"9px 18px",borderRadius:(dk&&!FEATURES.ui2)?4:20,cursor:"pointer",
             border:`2px solid ${active?T.accent:T.pillBorder}`,
             background:active?T.accent:"transparent",
             color:active?(dk?"#12150d":"#FFF"):SG,
@@ -3637,44 +4010,6 @@ export default function App(){
         )
         return(
         <div style={{background:T.bg,margin:"-8px -12px",padding:"16px 12px",minHeight:"100%"}}>
-
-          {/* ── Tema ── */}
-          <div style={SC}>
-            <div style={SH}>{t("ASPETTO")}</div>
-            <div style={{display:"flex",gap:10}}>
-              {[["dark","DARK","#12150d"],["light","LIGHT","#F0F2F5"]].map(([val,label,bg])=>(
-                <button key={val} onClick={()=>setTheme(val)}
-                  style={{flex:1,padding:"16px 8px",borderRadius:dk?4:12,cursor:"pointer",
-                    border:`2px solid ${theme===val?T.accent:T.cardBorder}`,
-                    background:bg,display:"flex",flexDirection:"column",alignItems:"center",gap:8,
-                    outline:"none",transition:"border-color .2s"}}>
-                  {/* Mini preview */}
-                  <div style={{width:52,height:36,borderRadius:6,background:bg,
-                    border:"1px solid rgba(128,128,128,.2)",overflow:"hidden",position:"relative"}}>
-                    <div style={{position:"absolute",top:0,left:0,right:0,height:10,
-                      background:val==="dark"?"#030f05":"#FFFFFF",
-                      borderBottom:`1px solid ${val==="dark"?grna(.15):"rgba(0,0,0,.08)"}`}}/>
-                    <div style={{position:"absolute",top:12,left:4,right:4,height:6,borderRadius:2,
-                      background:val==="dark"?grna(.15):"rgba(0,0,0,.06)"}}/>
-                    <div style={{position:"absolute",top:20,left:4,right:4,height:6,borderRadius:2,
-                      background:val==="dark"?grna(.08):"rgba(0,0,0,.04)"}}/>
-                    <div style={{position:"absolute",bottom:0,left:0,right:0,height:9,
-                      background:val==="dark"?"#12150d":"#FFFFFF",
-                      borderTop:`1px solid ${val==="dark"?grna(.1):"rgba(0,0,0,.08)"}`}}/>
-                    {theme===val&&(
-                      <div style={{position:"absolute",top:2,right:3,width:6,height:6,borderRadius:"50%",
-                        background:val==="dark"?GRN:"#007AFF"}}/>
-                    )}
-                  </div>
-                  <span style={{fontSize:11,fontFamily:"'Saira Stencil One',sans-serif",
-                    color:theme===val?(val==="dark"?GRN:"#007AFF"):(val==="dark"?"rgba(255,255,255,.5)":"rgba(0,0,0,.35)"),
-                    fontWeight:theme===val?700:400,letterSpacing:".1em"}}>
-                    {label}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
 
           {/* Munizione */}
           <div style={SC}>
@@ -3848,7 +4183,7 @@ export default function App(){
                 <input type="range" style={{width:"100%",accentColor:SB}} min={0.7} max={1.4} step={.05}
                   value={ttsRate} onChange={e=>setTtsRate(+e.target.value)}/>
               </div>
-              <button onClick={()=>speak(t("Vega pronta. Alza 1 virgola 8 MOA, vento 0 virgola 4 a destra."),true)}
+              <button onClick={()=>speak(t("Bull pronto. Alza 1 virgola 8 MOA, vento 0 virgola 4 a destra."),true)}
                 style={{padding:"11px",borderRadius:10,border:`1px solid ${SB}`,background:"transparent",
                   color:SB,fontFamily:"'Share Tech Mono',monospace",fontSize:13,cursor:"pointer",minHeight:44}}>
                 {t("▶ TEST VOCE")}
@@ -3881,15 +4216,15 @@ export default function App(){
           <div style={SC}>
             <div style={SH}>{t("COMANDI VOCALI")}</div>
             <div style={{fontSize:11,color:SG,fontFamily:"'Share Tech Mono',monospace",marginBottom:10}}>
-              {t("Parole brevi da sole; il resto con \"Vega\" davanti")}
+              {t("Parole brevi da sole; il resto con \"Bull\" davanti")}
             </div>
             <div style={{display:"flex",flexDirection:"column",gap:0}}>
               {[[t("timer [secondi]"),t("imposta il tempo")],[t("via"),t("fa partire il timer / lo stage")],
                 [t("vai"),t("colpo successivo")],[t("alzo"),t("legge alzo e deriva")],
                 [t("[distanza]"),t("per esempio \"150\"")],[t("stop"),t("ferma il timer")],
                 ["stage [N]",t("carica lo stage")],[t("ripeti"),t("ripete il bersaglio")],
-                [t("Vega, vento 3 da sinistra"),t("vento")],[t("Vega, temperatura / quota / zero"),t("dati di tiro")],
-                [t("Vega, millirad / MOA"),t("cambia unità")]].map(([c,d])=>(
+                [t("Bull, vento 3 da sinistra"),t("vento")],[t("Bull, temperatura / quota / zero"),t("dati di tiro")],
+                [t("Bull, millirad / MOA"),t("cambia unità")]].map(([c,d])=>(
                 <div key={c} style={{display:"flex",justifyContent:"space-between",padding:"10px 0",
                   borderBottom:`1px solid ${SF}`}}>
                   <span style={{color:SB,fontFamily:"'Share Tech Mono',monospace",fontSize:12,fontWeight:700}}>{c}</span>
@@ -3902,7 +4237,7 @@ export default function App(){
           {/* Info app */}
           <div style={{textAlign:"center",padding:"16px 0",color:SG,fontSize:10,
             fontFamily:"'Share Tech Mono',monospace"}}>
-            V·E·G·A v3.0.0 · Shooting Labs · Ballistics Engine G7/G1
+            B.U.L.L. v3.0.0 · Shooting Labs · Ballistics Engine G7/G1
           </div>
         </div>
         )
@@ -3910,10 +4245,10 @@ export default function App(){
     </div>
 
     {/* ═══ STATUS BAR ═══ */}
-    <div style={{padding:"2px 12px",background:T.statusBg,
+    <div className="ui2-chrome" style={{padding:"2px 12px",background:T.statusBg,
       borderTop:`1px solid ${T.navBorder}`,display:"flex",
       justifyContent:"space-between",alignItems:"center",flexShrink:0,fontSize:10}}>
-      <span style={{color:T.textDim}}>V·E·G·A v3.0.0</span>
+      <span style={{color:T.textDim}}>B.U.L.L. v3.0.0</span>
       <span className="orb" style={{color:dk?GRN:"#007AFF"}}>
         {ammoKey.split(" ").slice(0,2).join(" ")} · {dist}m → {sol?`${signU(sol.dropMoa)} ${unitLbl}`:"—"}
       </span>
@@ -3926,7 +4261,7 @@ export default function App(){
     </div>
 
     {/* ═══ BOTTOM NAV ═══ */}
-    <nav className="bottom-nav">
+    <nav className="bottom-nav ui2-chrome">
       {[
         {tab:"home",   icon:"⊙", label:"HOME"},
         {tab:"reticle",icon:"⌖",label:t("RETICOLO")},
@@ -3941,6 +4276,10 @@ export default function App(){
         </button>
       ))}
     </nav>
+    {FEATURES.ui2&&!home2On&&!profili2Props&&!(mainTab==="session"&&sessMode==="capture"&&!activePanel)&&<TabBar2 active={activePanel?"home":mainTab} goTab={ui2Goto} hasSession={FEATURES.session&&!ARM} t={t}/>}
+    </>}
+    {FEATURES.ui2&&IS_NATIVE&&!(mainTab==="session"&&sessMode==="capture"&&!activePanel)&&<EdgeBubble active={!devOn} cant={phoneCant}/>}
+    {FEATURES.ui2&&bright<1&&<div style={{position:"fixed",inset:0,background:"#000",opacity:1-bright,pointerEvents:"none",zIndex:9000}}/>}
   </div>
 </>
 )

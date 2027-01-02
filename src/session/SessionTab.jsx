@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import SessionBoundary from "./SessionBoundary.jsx"
 import SessionProbe from "./SessionProbe.jsx"
 import List from "./List.jsx"
@@ -7,8 +7,9 @@ import Detail from "./Detail.jsx"
 
 // Unico punto di ingresso della Modalità Sessione (caricato in modo dinamico da App.jsx solo se il flag è acceso)
 // info = valori VEGA in sola lettura (profilo, distanza, alzo, deriva, vento, timer)
-export default function SessionTab({info}){
+export default function SessionTab({info,onMode}){
   const [view,setView]=useState({k:"list"})
+  useEffect(()=>{onMode&&onMode(view.k);return()=>{onMode&&onMode("list")}},[view.k])
   const go=(v)=>setView(v)
   let body
   if(view.k==="capture") body=<Capture info={info} onClose={(id)=>go(id?{k:"detail",id}:{k:"list"})}/>

@@ -74,9 +74,9 @@ export function normalize(text){
   return out.join(' ')
 }
 
-// null = la wake word non c'è; "" = solo "Vega"; altrimenti il comando detto di seguito
+// wake word "Bull" (B.U.L.L.); "Vega" resta accettata. null = la wake word non c'è; "" = solo la wake word; altrimenti il comando detto di seguito
 export function afterWake(text){
-  const m=text.toLowerCase().match(/\b(?:vega|vegas|wega|bega|veiga)\b/)
+  const m=text.toLowerCase().match(/\b(?:vega|vegas|wega|bega|veiga|bull|bul)\b/)
   return m ? text.slice(m.index+m[0].length).replace(/^[\s,.:!?]+/,'').trim() : null
 }
 
