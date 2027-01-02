@@ -4278,8 +4278,7 @@ export default function App(){
     </nav>
     {FEATURES.ui2&&!home2On&&!profili2Props&&!(mainTab==="session"&&sessMode==="capture"&&!activePanel)&&<TabBar2 active={activePanel?"home":mainTab} goTab={ui2Goto} hasSession={FEATURES.session&&!ARM} t={t}/>}
     </>}
-    {/* Modalita braccio: niente pillola CANT ne' bordo colorato (decisione 2 gen 2027); fuori da ARM resta come prima */}
-    {FEATURES.ui2&&IS_NATIVE&&!ARM&&!(mainTab==="session"&&sessMode==="capture"&&!activePanel)&&<EdgeBubble active={!devOn} cant={phoneCant}/>}
+    {FEATURES.ui2&&IS_NATIVE&&!(mainTab==="session"&&sessMode==="capture"&&!activePanel)&&<EdgeBubble active={!devOn} cant={phoneCant}/>}
     {FEATURES.ui2&&bright<1&&<div style={{position:"fixed",inset:0,background:"#000",opacity:1-bright,pointerEvents:"none",zIndex:9000}}/>}
   </div>
 </>
