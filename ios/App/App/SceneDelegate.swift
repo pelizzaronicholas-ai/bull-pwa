@@ -144,6 +144,9 @@ public class VegaSquadPlugin: CAPPlugin, CAPBridgedPlugin, MCSessionDelegate, MC
     private var lastInvite: [String: Date] = [:]
     private var lastRestart = Date()
 
+    // TUTTO lo stato di Squadra si tocca solo sul thread principale: i callback di Multipeer e le chiamate di Capacitor arrivano su code diverse
+    // e, con il timer di riconnessione, l'accesso concorrente a found/trusted/pending corrompeva la memoria (crash all'avvio della r17).
+    private func onMain(_ f: @escaping () -> Void) { if Thread.isMainThread { f() } else { DispatchQueue.main.async(execute: f) } }
     private func sqLog(_ m: String) { emit("log", ["msg": m]) }
 
     private func startRetry() {
@@ -224,6 +227,10 @@ public class VegaSquadPlugin: CAPPlugin, CAPBridgedPlugin, MCSessionDelegate, MC
         let name = (call.getString("name") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let code = (call.getString("code") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, code.count == 4 else { call.reject("nome o codice mancante"); return }
+        onMain { [weak self] in self?.startOnMain(name, code, call) }
+    }
+
+    private func startOnMain(_ name: String, _ code: String, _ call: CAPPluginCall) {
         teardown()
         myHash = hashOf(code)
         trusted = parseTrusted(call.getArray("trusted"))
@@ -240,61 +247,72 @@ public class VegaSquadPlugin: CAPPlugin, CAPBridgedPlugin, MCSessionDelegate, MC
         call.resolve(["ok": true])
     }
 
-    @objc func stop(_ call: CAPPluginCall) { teardown(); call.resolve() }
+    @objc func stop(_ call: CAPPluginCall) { onMain { [weak self] in self?.teardown(); call.resolve() } }
 
     @objc func setTrusted(_ call: CAPPluginCall) {
-        trusted = parseTrusted(call.getArray("trusted"))
-        call.resolve()
+        let t = parseTrusted(call.getArray("trusted"))
+        onMain { [weak self] in self?.trusted = t; call.resolve() }
     }
 
     @objc func invite(_ call: CAPPluginCall) {
         // invito manuale: serve il codice dell'altro telefono (comunicato a voce)
-        guard let name = call.getString("name"), let code = call.getString("code"), code.count == 4,
-              let peer = found[name], let br = browser, let s = session else { call.resolve(); return }
-        let h = hashOf(code)
-        br.invitePeer(peer, to: s, withContext: ctx(to: h), timeout: 30)
-        call.resolve(["hash": h])
+        guard let name = call.getString("name"), let code = call.getString("code"), code.count == 4 else { call.resolve(); return }
+        onMain { [weak self] in
+            guard let self = self, let peer = self.found[name], let br = self.browser, let s = self.session else { call.resolve(); return }
+            let h = self.hashOf(code)
+            br.invitePeer(peer, to: s, withContext: self.ctx(to: h), timeout: 30)
+            call.resolve(["hash": h])
+        }
     }
 
     @objc func respond(_ call: CAPPluginCall) {
         guard let name = call.getString("name") else { call.resolve(); return }
         let ok = call.getBool("accept") ?? false
-        if let h = pending.removeValue(forKey: name) { h(ok, ok ? session : nil) }
-        call.resolve()
+        onMain { [weak self] in
+            guard let self = self else { call.resolve(); return }
+            if let h = self.pending.removeValue(forKey: name) { h(ok, ok ? self.session : nil) }
+            call.resolve()
+        }
     }
 
     // json: stringa JSON gia' pronta, inviata a tutti i membri connessi
     @objc func send(_ call: CAPPluginCall) {
-        guard let s = session, !s.connectedPeers.isEmpty, let str = call.getString("json"), let d = str.data(using: .utf8) else { call.resolve(); return }
+        guard let str = call.getString("json"), let d = str.data(using: .utf8) else { call.resolve(); return }
         let unrel = (call.getString("mode") ?? "") == "unreliable"   // posizioni: meno ritardo, un pacchetto perso non blocca i successivi
-        try? s.send(d, toPeers: s.connectedPeers, with: unrel ? .unreliable : .reliable)
-        call.resolve()
+        onMain { [weak self] in
+            if let s = self?.session, !s.connectedPeers.isEmpty { try? s.send(d, toPeers: s.connectedPeers, with: unrel ? .unreliable : .reliable) }
+            call.resolve()
+        }
     }
 
     // Browser
     public func browser(_ browser: MCNearbyServiceBrowser, foundPeer peerID: MCPeerID, withDiscoveryInfo info: [String: String]?) {
         let n = peerID.displayName
-        found[n] = peerID
-        emit("peerFound", ["name": n])
-        // riconnessione automatica dei membri: invita solo il nome "minore" per evitare inviti incrociati
-        if let h = trusted[n], let me = myPeer, me.displayName < n, let s = session, !s.connectedPeers.contains(peerID) {
-            DispatchQueue.main.async { [weak self] in self?.inviteTrusted(n, h, peerID) }
+        onMain { [weak self] in
+            guard let self = self else { return }
+            self.found[n] = peerID
+            self.emit("peerFound", ["name": n])
+            // riconnessione automatica dei membri: invita solo il nome "minore" per evitare inviti incrociati
+            if let h = self.trusted[n], let me = self.myPeer, me.displayName < n, let s = self.session, !s.connectedPeers.contains(peerID) { self.inviteTrusted(n, h, peerID) }
         }
     }
     public func browser(_ browser: MCNearbyServiceBrowser, lostPeer peerID: MCPeerID) {
-        found.removeValue(forKey: peerID.displayName)
-        emit("peerLost", ["name": peerID.displayName])
+        let n = peerID.displayName
+        onMain { [weak self] in self?.found.removeValue(forKey: n); self?.emit("peerLost", ["name": n]) }
     }
 
     // Advertiser
     public func advertiser(_ advertiser: MCNearbyServiceAdvertiser, didReceiveInvitationFromPeer peerID: MCPeerID, withContext context: Data?, invitationHandler: @escaping (Bool, MCSession?) -> Void) {
         let n = peerID.displayName
-        // l'invito vale solo se porta l'hash del MIO codice
-        guard let c = context, let o = (try? JSONSerialization.jsonObject(with: c)) as? [String: Any],
-              let to = o["to"] as? String, to == myHash, let me = o["me"] as? String else { invitationHandler(false, nil); return }
-        if trusted[n] == me { invitationHandler(true, session); return }
-        pending[n] = invitationHandler
-        emit("invite", ["name": n, "me": me])
+        onMain { [weak self] in
+            guard let self = self else { invitationHandler(false, nil); return }
+            // l'invito vale solo se porta l'hash del MIO codice
+            guard let c = context, let o = (try? JSONSerialization.jsonObject(with: c)) as? [String: Any],
+                  let to = o["to"] as? String, to == self.myHash, let me = o["me"] as? String else { invitationHandler(false, nil); return }
+            if self.trusted[n] == me { invitationHandler(true, self.session); return }
+            self.pending[n] = invitationHandler
+            self.emit("invite", ["name": n, "me": me])
+        }
     }
 
     // Session
